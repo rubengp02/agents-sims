@@ -157,8 +157,8 @@ test('team plans, assigns, runs dependencies and animates real office messages @
       (window as unknown as { __PIXEL_AGENTS_E2E: boolean }).__PIXEL_AGENTS_E2E = true;
     });
     await page.goto(`http://127.0.0.1:${port}`);
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-    const sessions = page.getByRole('dialog', { name: 'Otras sesiones de Codex' });
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+    const sessions = page.getByRole('dialog', { name: 'Otras sesiones' });
     await expect(sessions.getByText(/Sesión de Codex/)).toBeVisible();
     await expect(sessions.getByText('Disponible', { exact: true })).toBeVisible();
     expect(runs).toBe(0);
@@ -244,9 +244,9 @@ test('team plans, assigns, runs dependencies and animates real office messages @
         ),
       )
       .toBe(5);
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
     await expect(
-      page.getByRole('dialog', { name: 'Otras sesiones de Codex' }).getByText(/Sesión de Codex/),
+      page.getByRole('dialog', { name: 'Otras sesiones' }).getByText(/Sesión de Codex/),
     ).toBeVisible();
     expect(runs).toBe(5);
     expect(errors).toEqual([]);

@@ -73,5 +73,10 @@ consume más cuota. El reparto es un criterio inicial; su eficiencia no está me
 
 ## Ver tus sesiones de Claude Code en la oficina
 
-Es una función distinta. Cambia `providers` a `["codex", "claude"]` en `office.config.json`
-y reinicia la oficina. Al arrancar instalará sus hooks en `~/.claude/settings.json`.
+Es una función distinta y no gasta cuota. Está activada en `office.config.json` (`providers`
+incluye `claude`). Al arrancar, la oficina añade sus hooks a `~/.claude/settings.json` y copia
+su script a `~/.pixel-agents/hooks/`. Conserva el resto de tus ajustes y, si no puede leer ese
+archivo, no lo modifica. Los hooks solo envían avisos a la oficina de este equipo.
+
+Para desactivarla, apaga **Instant Detection (Hooks)** en Settings, que retira los hooks, y
+quita `claude` de `providers`. Quitarlo solo de la configuración no los retira.

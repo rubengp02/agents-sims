@@ -32,8 +32,8 @@ test.describe('Standalone / hooks', () => {
       tool_input: { file_path: path.join(standalone.workspaceDir, 'demo.ts') },
     });
     await expect.poll(async () => (await presence())[0]?.status).toBe('Trabajando');
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Otras sesiones de Codex', exact: true });
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
     await expect(panel.getByText('Trabajando', { exact: true })).toBeVisible();
     await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
     await expectOverlayCount(page, 0);

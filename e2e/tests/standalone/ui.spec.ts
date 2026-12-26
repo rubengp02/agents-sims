@@ -43,8 +43,8 @@ test.describe('Standalone / UI', () => {
       tool_input: { file_path: filePath },
     });
 
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Otras sesiones de Codex', exact: true });
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
     await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
     await expectOverlayCount(page, 0);
     await standalone.drainMessages();
@@ -84,8 +84,8 @@ test.describe('Standalone / UI', () => {
       tool_input: { file_path: filePath },
     });
 
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Otras sesiones de Codex', exact: true });
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
     await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
     await panel.getByRole('button', { name: 'Volver a la oficina', exact: true }).click();
     await expectOverlayCount(page, 0);

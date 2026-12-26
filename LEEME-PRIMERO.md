@@ -14,7 +14,7 @@ Después de reiniciar Windows, vuelve a usar **ABRIR-OFICINA.cmd**. Si reinicias
 
 ## Codex y Claude
 
-Codex está activado. Claude Code y Hermes están desactivados, pero su código sigue disponible.
+La oficina muestra tus sesiones de Codex y de Claude Code. Para dejar de ver las de Claude, quita `claude` de `providers` en `office.config.json`. Hermes está desactivado, pero su código sigue disponible.
 No necesitas Claude ni una clave de API para ver tu actividad de Codex. No se han cambiado tus cuentas.
 
 La oficina muestra actividad. Ya puedes encargar una tarea con **EJECUTAR-TAREA.cmd**, que usa Codex CLI con tu sesión de ChatGPT y vuelve a comprobar suscripción, cuota y ausencia de créditos adicionales antes de arrancar. **COMPROBAR-AGENTES.cmd** consulta el estado sin enviar una tarea a la IA. Tus dos suscripciones no se convierten automáticamente en dos personajes ni se combinan: cada personaje representa una sesión local detectada. Las sesiones en otro ordenador o usuario no se conectan automáticamente.

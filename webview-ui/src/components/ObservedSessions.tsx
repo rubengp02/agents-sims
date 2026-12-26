@@ -28,7 +28,7 @@ export function ObservedSessions({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Otras sesiones de Codex"
+        aria-label="Otras sesiones"
         className="pixel-panel bg-bg text-text p-12"
         style={{ width: 'min(560px, 95vw)', maxHeight: '80vh', overflowY: 'auto' }}
         onClick={(event) => event.stopPropagation()}
@@ -40,7 +40,7 @@ export function ObservedSessions({
           }
         }}
       >
-        <h2>Otras sesiones de Codex</h2>
+        <h2>Otras sesiones</h2>
         <p>
           Son sesiones detectadas fuera del equipo del Jefe. No son empleados de tus encargos y no
           ocupan puestos en la oficina.

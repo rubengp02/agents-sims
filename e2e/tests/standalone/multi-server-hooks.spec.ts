@@ -100,8 +100,8 @@ test.describe('Standalone / multi-server hooks', () => {
       });
 
       await expect.poll(observedProjects).toEqual([path.basename(standalone.workspaceDir)]);
-      await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-      const sessions = page.getByRole('dialog', { name: 'Otras sesiones de Codex', exact: true });
+      await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+      const sessions = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
       await expect(
         sessions.getByText(`Sesión de claude · ${path.basename(standalone.workspaceDir)}`, {
           exact: true,

@@ -118,7 +118,7 @@ ejecutar encargos. Cada etiqueta indica su función, proyecto y estado en españ
 Trabajando, Disponible, Terminado o En pausa. Un empleado que termina conserva su
 personaje durante la sesión del servidor; no se crean empleados de muestra al abrir.
 
-El botón «Otras sesiones de Codex» permite consultar las sesiones externas
+El botón «Otras sesiones» permite consultar las sesiones externas
 detectadas. Se conservan registradas, pero no ocupan puestos ni se presentan como
 empleados del Jefe. Abrir esta lista no inicia modelos ni consume cuota. Esta
 separación corresponde a la oficina local; la integración con VS Code conserva su
