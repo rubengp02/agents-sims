@@ -101,7 +101,7 @@ function providerFailure(category: string): { status: RunStatus; reason: string 
 }
 
 /**
- * Official Claude Code CLI with a personal subscription. One process verifies the
+ * Official Claude Code CLI with a subscription seat. One process verifies the
  * included quota and that paid extra usage is off, and only then receives the task.
  */
 export class ClaudeExecutor implements OfficialExecutor {

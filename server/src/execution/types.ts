@@ -31,7 +31,14 @@ export interface ModelCapability {
 export interface SubscriptionEvidence {
   inspection?: ProviderInspection;
   checkedAt: number;
-  plan: 'plus' | 'pro' | 'google-included' | 'claude-pro' | 'claude-max' | 'claude-ultra';
+  plan:
+    | 'plus'
+    | 'pro'
+    | 'google-included'
+    | 'claude-pro'
+    | 'claude-max'
+    | 'claude-ultra'
+    | 'claude-team';
   quota: Array<{ id: string; usedPercent: number; resetsAt: number }>;
   models: ModelCapability[];
 }

@@ -50,7 +50,7 @@ describe('Claude included-quota gate (no inference)', () => {
   const verify = (raw: unknown, init: unknown = initialize()) =>
     verifyClaudeUsage(init, raw, '2.1.355');
 
-  it('accepts a personal plan only with extra usage reported as off', () => {
+  it('accepts a subscription only with extra usage reported as off', () => {
     const evidence = verify(usage());
     expect(evidence.plan).toBe('claude-max');
     expect(evidence.quota.map((window) => window.id)).toEqual([
@@ -75,8 +75,20 @@ describe('Claude included-quota gate (no inference)', () => {
   ])('blocks when quota evidence is %s', (_name, limits, code) => {
     expect(() => verify(usage(limits as Json))).toThrowError(expect.objectContaining({ code }));
   });
-  it.each([null, 'free', 'team', 'enterprise', 'future-plan'])(
-    'does not treat %s as a personal paid plan',
+  it.each(['pro', 'max', 'ultra', 'team'])('accepts included quota of plan %s', (plan) => {
+    expect(verify(usage({}, { subscription_type: plan })).plan).toBe(`claude-${plan}`);
+  });
+  it('blocks a Team seat as soon as its organization enables extra usage', () => {
+    const team = { subscription_type: 'team' };
+    expect(() => verify(usage({ extra_usage: { is_enabled: true } }, team))).toThrowError(
+      expect.objectContaining({ code: 'claude_additional_usage_enabled' }),
+    );
+    expect(() => verify(usage({ extra_usage: null }, team))).toThrowError(
+      expect.objectContaining({ code: 'claude_additional_usage_unverified' }),
+    );
+  });
+  it.each([null, 'free', 'enterprise', 'future-plan'])(
+    'does not treat %s as a plan with included quota',
     (subscription_type) => {
       expect(() => verify(usage({}, { subscription_type }))).toThrowError(
         expect.objectContaining({ code: 'claude_subscription_unverified' }),

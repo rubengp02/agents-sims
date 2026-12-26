@@ -1,7 +1,7 @@
 # Claude en la oficina
 
-La oficina puede encargar trabajo a **Claude Code oficial** con tu suscripción personal
-(Pro, Max o Ultra). Está desactivado inicialmente. No usa claves API ni abre tus credenciales.
+La oficina puede encargar trabajo a **Claude Code oficial** con tu suscripción
+(Pro, Max, Ultra o Team). Está desactivado inicialmente. No usa claves API ni abre tus credenciales.
 
 ## Activarlo
 
@@ -36,7 +36,7 @@ La oficina abre un solo proceso de Claude Code. Primero le pide el estado de la 
 la cuota; el encargo solo se envía, a ese mismo proceso, si se cumple todo:
 
 - sesión de claude.ai, sin clave API ni proveedor externo;
-- plan personal Pro, Max o Ultra;
+- plan Pro, Max, Ultra o Team;
 - consumo adicional comunicado expresamente como desactivado;
 - al menos un 10 % libre en las ventanas de cinco horas y semanal.
 
@@ -64,9 +64,10 @@ consume más cuota. El reparto es un criterio inicial; su eficiencia no está me
 
 - Sin orientar un turno ya iniciado: una instrucción nueva lo interrumpe y lo reinicia.
 - Sin escritores experimentales en paralelo ni cambio automático de modelo por saturación.
-- Las cuentas Team y Enterprise no están admitidas.
-- El protocolo se ha probado con el CLI oficial 2.1.355 **sin sesión iniciada**, y los
-  encargos completos con un proceso simulado. Falta una ejecución real con suscripción.
+- Las cuentas Enterprise no están admitidas. Con Team, tu organización controla el consumo
+  adicional (si lo activa, la oficina bloquea) y los archivos leídos quedan bajo sus normas de datos.
+- La lectura de cuota se ha probado con el CLI oficial 2.1.358 y una cuenta Team real. Los
+  encargos completos, solo con un proceso simulado: falta una ejecución real.
 
 ## Ver tus sesiones de Claude Code en la oficina
 

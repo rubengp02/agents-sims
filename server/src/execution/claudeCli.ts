@@ -11,9 +11,9 @@ import { ExecutionBlocked, type ModelCapability, type SubscriptionEvidence } fro
 /** First version whose control protocol, quota report and tool isolation were checked. */
 export const CLAUDE_MINIMUM_VERSION = '2.1.355';
 
-/** Plans billed by subscription. Team/Enterprise seats belong to an organization. */
-const PERSONAL_PLANS = ['pro', 'max', 'ultra'] as const;
-type PersonalPlan = (typeof PERSONAL_PLANS)[number];
+/** Seats with included quota. Enterprise is excluded: it can be billed by consumption. */
+const INCLUDED_PLANS = ['pro', 'max', 'ultra', 'team'] as const;
+type IncludedPlan = (typeof INCLUDED_PLANS)[number];
 
 const WINDOW_SECONDS = { five_hour: 5 * 3600, seven_day: 7 * 86_400 } as const;
 
@@ -184,7 +184,7 @@ export function verifyClaudeUsage(
   const init = object(initialize);
   const account = object(init.account);
   const usage = object(rawUsage);
-  const plan = PERSONAL_PLANS.find((name) => name === usage.subscription_type);
+  const plan = INCLUDED_PLANS.find((name) => name === usage.subscription_type);
   if (
     !plan ||
     account.apiProvider !== 'firstParty' ||
@@ -192,7 +192,7 @@ export function verifyClaudeUsage(
   )
     throw new ExecutionBlocked(
       'claude_subscription_unverified',
-      'No se ha verificado una suscripción personal de Claude (Pro, Max o Ultra). No se permite API.',
+      'No se ha verificado una suscripción de Claude admitida (Pro, Max, Ultra o Team). No se permite API.',
     );
   if (usage.rate_limits_available !== true || !usage.rate_limits)
     throw new ExecutionBlocked(
@@ -253,7 +253,7 @@ export function verifyClaudeUsage(
     throw new ExecutionBlocked('quota_reserve', 'Ningún modelo de Claude conserva cuota semanal.');
   return {
     checkedAt: now,
-    plan: `claude-${plan satisfies PersonalPlan}`,
+    plan: `claude-${plan satisfies IncludedPlan}`,
     quota,
     models: models.map(({ id, efforts, inputModalities }) => ({ id, efforts, inputModalities })),
     inspection: {

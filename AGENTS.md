@@ -52,7 +52,7 @@
   saturación. Los presupuestos manuales y los benchmarks con modelo fijado no
   cambian de modelo automáticamente. Reiniciar o abrir el historial no reanuda nada.
 - Claude es opcional y está desactivado inicialmente. Usa Claude Code oficial con una
-  suscripción personal. Antes de enviar cada encargo, el mismo proceso debe comunicar
+  suscripción Pro, Max, Ultra o Team (Team autorizado por el usuario). Antes de enviar cada encargo, el mismo proceso debe comunicar
   la cuota incluida y que el consumo adicional está desactivado (`is_enabled: false`);
   si el dato falta o cambia de formato, bloquea. No añadas ajustes para eludirlo.
 - Antigravity utiliza su CLI oficial con cuota incluida y créditos adicionales desactivados,
