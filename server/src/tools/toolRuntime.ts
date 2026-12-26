@@ -57,7 +57,15 @@ export interface OfficeToolSessionOptions {
     evidence: string;
   }>;
 }
+/**
+ * Windows proxy auto-detection can hold the first request of each new browser for about
+ * 21 s on networks that do not answer it, even for local pages.
+ */
+const NAVIGATION_TIMEOUT_MS = 60_000;
+
 export interface OfficeToolRuntimeOptions {
+  /** Extra browser switches, for hermetic tests that never leave this computer. */
+  browserArgs?: string[];
   authentications?: OfficialAuthentication;
   connections?: ConnectionManager;
   stateDir: string;
@@ -290,6 +298,7 @@ export class OfficeToolSession {
       viewport: { width: 1440, height: 1000 },
       acceptDownloads: false,
       serviceWorkers: 'block',
+      ...(this.runtime.options.browserArgs ? { args: this.runtime.options.browserArgs } : {}),
     });
     if (this.closed) {
       await context.close();
@@ -972,7 +981,10 @@ export class OfficeToolSession {
       ) {
         throw new Error('Solo se permiten URL HTTP y HTTPS sin credenciales.');
       }
-      await login.goto(destination.href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await login.goto(destination.href, {
+        waitUntil: 'domcontentloaded',
+        timeout: NAVIGATION_TIMEOUT_MS,
+      });
       return result({
         url: login.url(),
         message:
@@ -985,7 +997,10 @@ export class OfficeToolSession {
         const url = new URL(textArg(args, 'url'));
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
           throw new Error('Solo se permiten URL HTTP y HTTPS sin credenciales.');
-        await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+        await page.goto(url.href, {
+          waitUntil: 'domcontentloaded',
+          timeout: NAVIGATION_TIMEOUT_MS,
+        });
         return result({ url: page.url(), title: await page.title() });
       }
       case 'browser_read':
