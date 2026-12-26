@@ -93,6 +93,24 @@ describe('claudeHookInstaller', () => {
     expect(areHooksInstalled()).toBe(false);
   });
 
+  it('never overwrites settings it cannot read', () => {
+    const file = path.join(tmpBase, '.claude', 'settings.json');
+    for (const content of ['{ "model": "opus", ', '[]']) {
+      fs.writeFileSync(file, content);
+      installHooks();
+      uninstallHooks();
+      expect(fs.readFileSync(file, 'utf-8')).toBe(content);
+    }
+  });
+
+  it('keeps settings saved with a byte order mark', () => {
+    const file = path.join(tmpBase, '.claude', 'settings.json');
+    fs.writeFileSync(file, '\uFEFF{ "model": "opus" }');
+    installHooks();
+    expect(readSettings().model).toBe('opus');
+    expect(areHooksInstalled()).toBe(true);
+  });
+
   // 9. copyHookScript copies file
   it('copyHookScript copies to ~/.pixel-agents/hooks/', () => {
     // Create a mock extension path with dist/hooks/claude-hook.js

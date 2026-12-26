@@ -34,15 +34,24 @@ function getHookScriptPath(): string {
   return path.join(os.homedir(), HOOK_SCRIPTS_DIR, CLAUDE_HOOK_SCRIPT_NAME);
 }
 
-/** Read and parse ~/.claude/settings.json. Returns empty object if missing or malformed. */
-function readClaudeSettings(): ClaudeSettings {
+/**
+ * Read and parse ~/.claude/settings.json. Returns an empty object if missing and null if
+ * unreadable: writing over it would destroy settings the user can still repair.
+ */
+function readClaudeSettings(): ClaudeSettings | null {
   const settingsPath = getClaudeSettingsPath();
   try {
     if (fs.existsSync(settingsPath)) {
-      return JSON.parse(fs.readFileSync(settingsPath, 'utf-8')) as ClaudeSettings;
+      // Windows editors may prepend a byte order mark, which JSON.parse rejects.
+      const raw = fs.readFileSync(settingsPath, 'utf-8').replace(/^\uFEFF/, '');
+      const settings: unknown = raw.trim() ? JSON.parse(raw) : {};
+      if (typeof settings !== 'object' || settings === null || Array.isArray(settings))
+        throw new Error('expected a JSON object');
+      return settings as ClaudeSettings;
     }
   } catch (e) {
     console.error(`[Pixel Agents] Failed to read Claude settings: ${e}`);
+    return null;
   }
   return {};
 }
@@ -97,7 +106,7 @@ function makeHookEntry(): ClaudeHookEntry {
 /** Check if Pixel Agents hooks are already installed in ~/.claude/settings.json. */
 export function areHooksInstalled(): boolean {
   const settings = readClaudeSettings();
-  if (!settings.hooks) return false;
+  if (!settings?.hooks) return false;
   const events = CLAUDE_HOOK_EVENTS;
   return events.every((event) => {
     const entries = settings.hooks?.[event];
@@ -112,6 +121,10 @@ export function areHooksInstalled(): boolean {
  */
 export function installHooks(): void {
   const settings = readClaudeSettings();
+  if (!settings) {
+    console.error('[Pixel Agents] Hooks NOT installed: fix ~/.claude/settings.json first');
+    return;
+  }
   if (!settings.hooks) {
     settings.hooks = {};
   }
@@ -142,7 +155,7 @@ export function installHooks(): void {
 /** Remove all Pixel Agents hook entries from ~/.claude/settings.json. Cleans up empty objects. */
 export function uninstallHooks(): void {
   const settings = readClaudeSettings();
-  if (!settings.hooks) return;
+  if (!settings?.hooks) return;
 
   let changed = false;
   for (const event of Object.keys(settings.hooks)) {
