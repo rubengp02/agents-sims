@@ -111,7 +111,7 @@ test.describe('Standalone / multi-server hooks', () => {
 
       await expectOverlayCount(frame, 1);
       await expectOverlayCount(page, 1);
-      await expectOverlayVisible(page, 'Sesión de Claude');
+      await expectOverlayVisible(page, path.basename(standalone.workspaceDir));
     } finally {
       await standalone.cleanup();
     }

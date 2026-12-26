@@ -43,6 +43,7 @@ export const CONTEXT_SEED_TAIL_BYTES = 256 * 1024;
 
 // ── Global Session Scanning ─────────────────────────────────
 /** Only adopt global JSONL files larger than this (filters out empty/init-only sessions) */
+export const TRANSCRIPT_CWD_HEAD_BYTES = 64 * 1024;
 export const GLOBAL_SCAN_ACTIVE_MIN_SIZE = 3_072; // 3KB
 /** Only adopt global JSONL files modified within this window */
 export const GLOBAL_SCAN_ACTIVE_MAX_AGE_MS = 600_000; // 10 minutes

@@ -38,7 +38,7 @@ test.describe('Standalone / hooks', () => {
     await expect(panel.getByText(/Sesión de Claude/)).toBeVisible();
     await expectOverlayCount(page, 1);
     const label = page.getByTestId('agent-overlay').locator('.employee-signal[data-observed]');
-    await expect(label).toContainText('Sesión de Claude');
+    await expect(label).toHaveAttribute('title', /^Sesión de Claude · /);
     await expect(label).toContainText('Trabajando');
     await expect(label.getByRole('button')).toHaveCount(0);
 
@@ -48,7 +48,7 @@ test.describe('Standalone / hooks', () => {
     await event('Notification', { notification_type: 'idle_prompt' });
     await expect.poll(async () => (await presence())[0]?.status).toBe('Disponible');
     await expect(panel.getByText('Disponible', { exact: true })).toBeVisible();
-    await expect(label).toContainText('Disponible');
+    await expect(label).toHaveAttribute('title', /: Disponible$/);
 
     await sendHookEvent(standalone.hookServerConfig, sessionEndExit(sessionId));
     await expect.poll(async () => (await presence()).length).toBe(0);

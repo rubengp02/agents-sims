@@ -191,8 +191,9 @@ export function ToolOverlay({
               className="absolute -translate-x-1/2"
               style={{
                 left: Math.max(75, Math.min(rect.width - 75, screenX)),
-                top: Math.max(40, screenY - 38),
-                zIndex: 41,
+                // Compact labels are shorter, so they sit closer to their character.
+                top: Math.max(40, screenY - (session && !isSelected && !isHovered ? 20 : 38)),
+                zIndex: isSelected || isHovered ? 42 : 41,
               }}
               data-testid="agent-overlay"
               data-agent-id={id}
@@ -201,6 +202,7 @@ export function ToolOverlay({
                 employee={employee}
                 disconnected={!!presenceError || !connected}
                 observed={!!session}
+                expanded={isSelected || isHovered}
                 detail={
                   session?.signal?.active && (isSelected || isHovered) && agentTools[id]?.length
                     ? getActivityText(id, agentTools, ch.isActive, null, false)

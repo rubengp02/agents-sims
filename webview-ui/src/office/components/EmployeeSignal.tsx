@@ -8,6 +8,7 @@ export function EmployeeSignal({
   employee,
   disconnected,
   observed,
+  expanded,
   detail,
   onOpenConversation,
 }: {
@@ -15,6 +16,8 @@ export function EmployeeSignal({
   disconnected?: boolean;
   /** A session opened outside the office: labelled apart from the Chief's employees. */
   observed?: boolean;
+  /** Observed labels stay compact until pointed at, so neighbours do not cover each other. */
+  expanded?: boolean;
   detail?: string;
   onOpenConversation?: () => void;
 }) {
@@ -50,10 +53,16 @@ export function EmployeeSignal({
       className="employee-signal"
       data-tone={tone}
       data-observed={observed || undefined}
+      data-compact={(observed && !expanded) || undefined}
+      title={observed ? `${employee.name} · ${employee.project}: ${label}` : undefined}
       data-active={!disconnected && signal?.active === true}
     >
       <span className="employee-signal-name">
-        {observed ? `${employee.name} · ${employee.project}` : employee.name}
+        {!observed
+          ? employee.name
+          : expanded
+            ? `${employee.name} · ${employee.project}`
+            : employee.project}
       </span>
       {signal?.conversationId && onOpenConversation ? (
         <button
@@ -66,7 +75,7 @@ export function EmployeeSignal({
           <span className="employee-signal-dot" aria-hidden="true" />
           {label}
         </button>
-      ) : (
+      ) : observed && !expanded && tone === 'neutral' ? null : (
         <span>
           <span className="employee-signal-dot" aria-hidden="true" />
           {label}

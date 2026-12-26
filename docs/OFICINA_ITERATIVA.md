@@ -119,9 +119,9 @@ Trabajando, Disponible, Terminado o En pausa. Un empleado que termina conserva s
 personaje durante la sesión del servidor; no se crean empleados de muestra al abrir.
 
 Cada sesión externa (Claude Code o Codex) ocupa un puesto libre con su propio
-personaje. Se distingue de los empleados por su etiqueta de borde discontinuo:
-«Sesión de Claude · proyecto» y su estado (Trabajando, Necesita aprobación o
-Disponible). Al señalar el personaje se ve su herramienta actual. La oficina solo la
+personaje. Se distingue de los empleados por su etiqueta de borde discontinuo, con el proyecto
+y, si está trabajando o necesita aprobación, su estado. Al señalar el personaje se
+ve también que es una sesión de Claude o Codex y su herramienta actual. La oficina solo la
 observa: no la dirige ni la cierra. Si no quedan sillas, el personaje permanece de pie.
 
 El botón «Otras sesiones» muestra las mismas sesiones en una lista. Verlas no inicia

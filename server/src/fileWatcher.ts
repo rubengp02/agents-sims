@@ -41,6 +41,7 @@ import {
   GLOBAL_SCAN_ACTIVE_MAX_AGE_MS,
   GLOBAL_SCAN_ACTIVE_MIN_SIZE,
   PROJECT_SCAN_INTERVAL_MS,
+  TRANSCRIPT_CWD_HEAD_BYTES,
 } from './constants.js';
 import { seedContextUsage } from './contextUsage.js';
 import type { DismissalTracker } from './dismissalTracker.js';
@@ -1476,6 +1477,24 @@ export function scanExternalDir(
   }
 }
 
+/** Real folder name from the transcript's own `cwd`; the project dir hash loses separators. */
+export function folderNameFromTranscript(file: string): string | undefined {
+  try {
+    const fd = fs.openSync(file, 'r');
+    try {
+      const buffer = Buffer.alloc(TRANSCRIPT_CWD_HEAD_BYTES);
+      const head = buffer.toString('utf8', 0, fs.readSync(fd, buffer, 0, buffer.length, 0));
+      const cwd = /"cwd":("(?:[^"\\]|\\.)*")/.exec(head)?.[1];
+      // Either separator: the transcript records the path of the machine that wrote it.
+      return cwd ? (JSON.parse(cwd) as string).split(/[\\/]/).filter(Boolean).pop() : undefined;
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 /** Derive a readable folder name from the Claude project dir hash. */
 function folderNameFromProjectDir(dirName: string): string {
   const parts = dirName.replace(/^-+/, '').split('-');
@@ -1546,6 +1565,7 @@ function scanGlobalProjectDirs(
 
       const folderName =
         folderNameResolver?.({ projectDir: dirPath }) ??
+        folderNameFromTranscript(file) ??
         folderNameFromProjectDir(path.basename(dirPath));
       knownJsonlFiles.add(file);
       console.log(

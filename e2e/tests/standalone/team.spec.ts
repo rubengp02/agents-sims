@@ -170,7 +170,10 @@ test('team plans, assigns, runs dependencies and animates real office messages @
           ).__pixelAgentsTestHooks?.getCharacters?.().length ?? 0,
       ),
     ).toBe(1);
-    await expect(page.locator('.employee-signal[data-observed]')).toContainText('Sesión de Codex');
+    await expect(page.locator('.employee-signal[data-observed]')).toHaveAttribute(
+      'title',
+      /^Sesión de Codex · /,
+    );
     await sessions.getByRole('button', { name: 'Volver a la oficina' }).click();
     await page.getByRole('button', { name: 'Conversaciones', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Equipo de agentes' });

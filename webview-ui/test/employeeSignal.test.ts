@@ -40,6 +40,7 @@ describe('discreet employee signals', () => {
       createElement(EmployeeSignal, {
         employee: session,
         observed: true,
+        expanded: true,
         detail: 'Reading demo.ts',
         onOpenConversation: () => {},
       }),
@@ -48,6 +49,12 @@ describe('discreet employee signals', () => {
     expect(html).toContain('Sesión de Claude · Proyecto');
     expect(html).toContain('Reading demo.ts');
     expect(html).not.toContain('<button');
+    const idle = { ...session, signal: { label: 'Disponible', active: false, tone: 'neutral' } };
+    const compact = renderToStaticMarkup(
+      createElement(EmployeeSignal, { employee: idle as OfficePresence, observed: true }),
+    );
+    expect(compact).toContain('title="Sesión de Claude · Proyecto: Disponible"');
+    expect(compact).toContain('<span class="employee-signal-name">Proyecto</span></div>');
     expect(renderToStaticMarkup(createElement(EmployeeSignal, { employee }))).not.toContain(
       'data-observed',
     );
