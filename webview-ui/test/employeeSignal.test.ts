@@ -30,4 +30,26 @@ describe('discreet employee signals', () => {
     expect(html).toContain('data-active="false"');
     expect(html).toContain('disabled');
   });
+  it('labels an observed session apart from employees and offers no controls', () => {
+    const session: OfficePresence = {
+      ...employee,
+      name: 'Sesión de Claude',
+      signal: { label: 'Trabajando', active: true, tone: 'active' },
+    };
+    const html = renderToStaticMarkup(
+      createElement(EmployeeSignal, {
+        employee: session,
+        observed: true,
+        detail: 'Reading demo.ts',
+        onOpenConversation: () => {},
+      }),
+    );
+    expect(html).toContain('data-observed="true"');
+    expect(html).toContain('Sesión de Claude · Proyecto');
+    expect(html).toContain('Reading demo.ts');
+    expect(html).not.toContain('<button');
+    expect(renderToStaticMarkup(createElement(EmployeeSignal, { employee }))).not.toContain(
+      'data-observed',
+    );
+  });
 });

@@ -249,12 +249,12 @@ This section is auto-generated. Do not edit between the markers; CI fails on dri
 - `e2e/standalone/multi-server-hooks.spec.ts:31` — extension and standalone both stay hook-driven without cross-contamination (Standalone / multi-server hooks)
 - `e2e/standalone/team-workflows.spec.ts:19` — visual controls prepare, reserve, integrate and recover an experimental workflow
 - `e2e/standalone/team.spec.ts:17` — team plans, assigns, runs dependencies and animates real office messages
-- `e2e/standalone/ui.spec.ts:20` — external sessions stay outside the office and disappear after ending (Standalone / UI)
-- `e2e/standalone/ui.spec.ts:62` — Debug View does not expose external session diagnostics in the office (Standalone / UI)
-- `e2e/standalone/ui.spec.ts:95` — adding an external asset directory triggers a live asset reload (Standalone / UI)
-- `e2e/standalone/ui.spec.ts:125` — browser Export Layout downloads the layout file (Standalone / UI)
-- `e2e/standalone/ui.spec.ts:140` — browser Import Layout applies the chosen file (Standalone / UI)
-- `e2e/standalone/ui.spec.ts:175` — ConnectionIndicator appears when the WebSocket connection drops (Standalone / UI)
+- `e2e/standalone/ui.spec.ts:20` — external sessions join the office without controls and leave after ending (Standalone / UI)
+- `e2e/standalone/ui.spec.ts:63` — Debug View does not expose external session diagnostics in the office (Standalone / UI)
+- `e2e/standalone/ui.spec.ts:96` — adding an external asset directory triggers a live asset reload (Standalone / UI)
+- `e2e/standalone/ui.spec.ts:126` — browser Export Layout downloads the layout file (Standalone / UI)
+- `e2e/standalone/ui.spec.ts:141` — browser Import Layout applies the chosen file (Standalone / UI)
+- `e2e/standalone/ui.spec.ts:176` — ConnectionIndicator appears when the WebSocket connection drops (Standalone / UI)
 
 ### `@area:areas` (8 tests)
 

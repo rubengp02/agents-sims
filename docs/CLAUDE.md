@@ -73,7 +73,8 @@ consume más cuota. El reparto es un criterio inicial; su eficiencia no está me
 
 ## Ver tus sesiones de Claude Code en la oficina
 
-Es una función distinta y no gasta cuota. Está activada en `office.config.json` (`providers`
+Cada sesión aparece como un personaje con etiqueta de borde discontinuo, distinta de la de los
+empleados del Jefe. Es una función distinta y no gasta cuota. Está activada en `office.config.json` (`providers`
 incluye `claude`). Al arrancar, la oficina añade sus hooks a `~/.claude/settings.json` y copia
 su script a `~/.pixel-agents/hooks/`. Conserva el resto de tus ajustes y, si no puede leer ese
 archivo, no lo modifica. Los hooks solo envían avisos a la oficina de este equipo.

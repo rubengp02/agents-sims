@@ -424,6 +424,7 @@ function App() {
 
           <ToolOverlay
             employees={presence?.employees}
+            sessions={presence?.sessions}
             presenceError={presenceError}
             onOpenConversation={() => setIsTeamOpen(true)}
             officeState={officeState}
@@ -440,7 +441,12 @@ function App() {
         </>
       ) : (
         <DebugView
-          agents={agents}
+          // Diagnostics of personal sessions stay out of the office.
+          agents={
+            presence
+              ? agents.filter((id) => presence.employees.some((employee) => employee.id === id))
+              : agents
+          }
           selectedAgent={selectedAgent}
           agentTools={agentTools}
           agentStatuses={agentStatuses}

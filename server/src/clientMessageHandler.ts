@@ -318,8 +318,8 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
     }
     const persisted = persistedSeats[String(id)];
     agentMeta[id] = {
-      palette: agent.palette,
-      hueShift: agent.hueShift,
+      palette: agent.palette ?? persisted?.palette,
+      hueShift: agent.hueShift ?? persisted?.hueShift,
       seatId: persisted?.seatId,
     };
   }

@@ -35,18 +35,20 @@ test.describe('Standalone / hooks', () => {
     await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
     await expect(panel.getByText('Trabajando', { exact: true })).toBeVisible();
-    await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
-    await expectOverlayCount(page, 0);
-    const messages = await standalone.drainMessages();
-    expect(
-      messages.some((message) => ['agentCreated', 'agentToolStart'].includes(message.type)),
-    ).toBe(false);
+    await expect(panel.getByText(/Sesión de Claude/)).toBeVisible();
+    await expectOverlayCount(page, 1);
+    const label = page.getByTestId('agent-overlay').locator('.employee-signal[data-observed]');
+    await expect(label).toContainText('Sesión de Claude');
+    await expect(label).toContainText('Trabajando');
+    await expect(label.getByRole('button')).toHaveCount(0);
 
     await event('PermissionRequest');
+    await expect(label).toContainText('Necesita aprobación');
     await event('PostToolUse');
     await event('Notification', { notification_type: 'idle_prompt' });
     await expect.poll(async () => (await presence())[0]?.status).toBe('Disponible');
     await expect(panel.getByText('Disponible', { exact: true })).toBeVisible();
+    await expect(label).toContainText('Disponible');
 
     await sendHookEvent(standalone.hookServerConfig, sessionEndExit(sessionId));
     await expect.poll(async () => (await presence()).length).toBe(0);

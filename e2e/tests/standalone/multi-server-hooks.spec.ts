@@ -85,8 +85,7 @@ test.describe('Standalone / multi-server hooks', () => {
       await expectOverlayVisible(frame, `Running: ${extensionCommand}`);
       await page.waitForTimeout(500);
       await expectNoOverlay(page, `Running: ${extensionCommand}`);
-      // Hiding external avatars alone would not prove isolation. Check the
-      // standalone observation store also excludes the extension's project.
+      // The standalone observation store must also exclude the extension's project.
       expect(await observedProjects()).toEqual([]);
 
       const standaloneSessionId = 'multi-server-standalone-owned';
@@ -103,7 +102,7 @@ test.describe('Standalone / multi-server hooks', () => {
       await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
       const sessions = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
       await expect(
-        sessions.getByText(`Sesión de claude · ${path.basename(standalone.workspaceDir)}`, {
+        sessions.getByText(`Sesión de Claude · ${path.basename(standalone.workspaceDir)}`, {
           exact: true,
         }),
       ).toBeVisible();
@@ -111,10 +110,8 @@ test.describe('Standalone / multi-server hooks', () => {
       await expectNoOverlay(frame, `Running: ${standaloneCommand}`);
 
       await expectOverlayCount(frame, 1);
-      await expectOverlayCount(page, 0);
-      expect(
-        (await standalone.drainMessages()).some((message) => message.type === 'agentCreated'),
-      ).toBe(false);
+      await expectOverlayCount(page, 1);
+      await expectOverlayVisible(page, 'Sesión de Claude');
     } finally {
       await standalone.cleanup();
     }

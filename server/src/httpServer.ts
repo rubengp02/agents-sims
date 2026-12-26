@@ -16,7 +16,7 @@ import { handleClientMessage } from './clientMessageHandler.js';
 import { HOOK_API_PREFIX, MAX_HOOK_BODY_SIZE } from './constants.js';
 import type { TeamCoordinator } from './execution/teamCoordinator.js';
 import { registerTeamRoutes } from './execution/teamRoutes.js';
-import { employeeMessage, officePresence } from './officePresence.js';
+import { officePresence } from './officePresence.js';
 import type { AgentState } from './types.js';
 
 /** Options for creating the HTTP + WebSocket server. */
@@ -177,11 +177,7 @@ function registerWebSocketRoute(app: FastifyInstance, options: HttpServerOptions
     }
 
     const { store } = options;
-    const send = (message: Record<string, unknown>) => {
-      const projected =
-        !options.embedded && options.team ? employeeMessage(message, store) : message;
-      if (projected) safeSend(socket, projected);
-    };
+    const send = (message: Record<string, unknown>) => safeSend(socket, message);
 
     // Pipe store events to WebSocket client
     const onAgentAdded = (id: number, agent: AgentState) => {
@@ -216,23 +212,6 @@ function registerWebSocketRoute(app: FastifyInstance, options: HttpServerOptions
     socket.on('message', (data: Buffer | string) => {
       try {
         const msg = JSON.parse(data.toString()) as Record<string, unknown>;
-        if (
-          !options.embedded &&
-          options.team &&
-          msg.type === 'saveAgentSeats' &&
-          msg.seats &&
-          typeof msg.seats === 'object' &&
-          !Array.isArray(msg.seats)
-        ) {
-          // A filtered office only sends employee seats. Preserve preferences
-          // belonging to hidden sessions instead of replacing them with absence.
-          const hiddenSeats = Object.fromEntries(
-            Object.entries(store.getAdapter()?.loadSeats() ?? {}).filter(
-              ([id]) => !store.get(Number(id))?.officeRole,
-            ),
-          );
-          msg.seats = { ...hiddenSeats, ...msg.seats };
-        }
         if (!options.embedded && msg.type) {
           console.log('[Pixel Agents] WS client message:', msg.type);
         }

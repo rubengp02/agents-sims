@@ -113,13 +113,16 @@ con ejecutores simulados; no se lanzó otra ejecución real del encargo del usua
 
 ## Personajes y sesiones observadas
 
-La oficina principal muestra únicamente empleados creados por el coordinador al
-ejecutar encargos. Cada etiqueta indica su función, proyecto y estado en español:
+La oficina principal muestra los empleados creados por el coordinador al ejecutar
+encargos y las sesiones externas detectadas. Cada etiqueta de empleado indica su función, proyecto y estado en español:
 Trabajando, Disponible, Terminado o En pausa. Un empleado que termina conserva su
 personaje durante la sesión del servidor; no se crean empleados de muestra al abrir.
 
-El botón «Otras sesiones» permite consultar las sesiones externas
-detectadas. Se conservan registradas, pero no ocupan puestos ni se presentan como
-empleados del Jefe. Abrir esta lista no inicia modelos ni consume cuota. Esta
-separación corresponde a la oficina local; la integración con VS Code conserva su
-vista de sesiones.
+Cada sesión externa (Claude Code o Codex) ocupa un puesto libre con su propio
+personaje. Se distingue de los empleados por su etiqueta de borde discontinuo:
+«Sesión de Claude · proyecto» y su estado (Trabajando, Necesita aprobación o
+Disponible). Al señalar el personaje se ve su herramienta actual. La oficina solo la
+observa: no la dirige ni la cierra. Si no quedan sillas, el personaje permanece de pie.
+
+El botón «Otras sesiones» muestra las mismas sesiones en una lista. Verlas no inicia
+modelos ni consume cuota.

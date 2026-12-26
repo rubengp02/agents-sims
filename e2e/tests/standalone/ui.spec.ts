@@ -17,7 +17,7 @@ const ASSET_RELOAD_TIMEOUT_MS = 15_000;
 const CONNECTION_STATE_TIMEOUT_MS = 15_000;
 
 test.describe('Standalone / UI', () => {
-  test('external sessions stay outside the office and disappear after ending @area:standalone', async ({
+  test('external sessions join the office without controls and leave after ending @area:standalone', async ({
     page,
     standalone,
   }) => {
@@ -45,8 +45,9 @@ test.describe('Standalone / UI', () => {
 
     await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
-    await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
-    await expectOverlayCount(page, 0);
+    await expect(panel.getByText(/Sesión de Claude/)).toBeVisible();
+    await expectOverlayCount(page, 1);
+    await expect(page.getByTestId('agent-overlay').getByRole('button')).toHaveCount(0);
     await standalone.drainMessages();
 
     // Observation must not grant the office control over a personal session.
@@ -86,9 +87,9 @@ test.describe('Standalone / UI', () => {
 
     await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
-    await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
+    await expect(panel.getByText(/Sesión de Claude/)).toBeVisible();
     await panel.getByRole('button', { name: 'Volver a la oficina', exact: true }).click();
-    await expectOverlayCount(page, 0);
+    await expect(page.getByText(/Sesión de Claude/)).toHaveCount(0);
     await expect(page.getByText(/JSONL (connected|not found)/)).toHaveCount(0);
   });
 

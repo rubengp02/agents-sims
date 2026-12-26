@@ -7,10 +7,15 @@ import type { OfficePresence } from '../../../../core/src/officePresence.js';
 export function EmployeeSignal({
   employee,
   disconnected,
+  observed,
+  detail,
   onOpenConversation,
 }: {
   employee: OfficePresence;
   disconnected?: boolean;
+  /** A session opened outside the office: labelled apart from the Chief's employees. */
+  observed?: boolean;
+  detail?: string;
   onOpenConversation?: () => void;
 }) {
   const [error, setError] = useState('');
@@ -44,9 +49,12 @@ export function EmployeeSignal({
     <div
       className="employee-signal"
       data-tone={tone}
+      data-observed={observed || undefined}
       data-active={!disconnected && signal?.active === true}
     >
-      <span className="employee-signal-name">{employee.name}</span>
+      <span className="employee-signal-name">
+        {observed ? `${employee.name} · ${employee.project}` : employee.name}
+      </span>
       {signal?.conversationId && onOpenConversation ? (
         <button
           type="button"
@@ -64,6 +72,7 @@ export function EmployeeSignal({
           {label}
         </span>
       )}
+      {detail && !disconnected && <span className="employee-signal-detail">{detail}</span>}
       {error && <span role="alert">{error}</span>}
     </div>
   );

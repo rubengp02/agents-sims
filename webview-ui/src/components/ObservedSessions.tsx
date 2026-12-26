@@ -42,8 +42,8 @@ export function ObservedSessions({
       >
         <h2>Otras sesiones</h2>
         <p>
-          Son sesiones detectadas fuera del equipo del Jefe. No son empleados de tus encargos y no
-          ocupan puestos en la oficina.
+          Son sesiones que has abierto fuera de la oficina. Aparecen como personajes con la etiqueta
+          de borde discontinuo, pero no son empleados del Jefe ni se controlan desde aquí.
         </p>
         {error && <p role="alert">{error}</p>}
         {!presence ? (
@@ -57,7 +57,7 @@ export function ObservedSessions({
                 <strong>
                   {session.name} · {session.project}
                 </strong>
-                <div>{session.status}</div>
+                <div>{session.signal?.label ?? session.status}</div>
               </li>
             ))}
           </ul>
