@@ -66,8 +66,9 @@ consume más cuota. El reparto es un criterio inicial; su eficiencia no está me
 - Sin escritores experimentales en paralelo ni cambio automático de modelo por saturación.
 - Las cuentas Enterprise no están admitidas. Con Team, tu organización controla el consumo
   adicional (si lo activa, la oficina bloquea) y los archivos leídos quedan bajo sus normas de datos.
-- La lectura de cuota se ha probado con el CLI oficial 2.1.358 y una cuenta Team real. Los
-  encargos completos, solo con un proceso simulado: falta una ejecución real.
+- Probado con el CLI oficial 2.1.358 y una cuenta Team real: la lectura de cuota y un encargo
+  de solo lectura desde la terminal. Los encargos dentro de la oficina, con sus herramientas,
+  solo se han probado con un proceso simulado.
 
 ## Ver tus sesiones de Claude Code en la oficina
 
