@@ -44,7 +44,7 @@ de solo lectura. Arquitectura y diseño preceden al código cuando forman parte 
 plan, y el Tester espera a la implementación. Las escrituras se mantienen
 exclusivas. Cada tarjeta indica si puede trabajar o qué resultado está esperando.
 
-La ejecución real de Codex está conectada. Claude tiene adaptador e interruptor de comprobación, pero sigue bloqueado: su CLI no permite demostrar previamente que el consumo adicional de pago esté desactivado. No se utilizará una clave API para resolverlo.
+La ejecución real de Codex está conectada. Claude también puede ejecutar encargos con tu suscripción personal, pero está desactivado inicialmente: consulta [cómo activarlo](docs/CLAUDE.md). Solo funciona si Claude comunica que el consumo adicional de pago está desactivado. No se utiliza una clave API.
 
 Los planes y respuestas se conservan mientras el servidor siga abierto. Reiniciarlo vacía la cola. Los límites se guardan. **Pedir plan al Jefe** genera un plan; **Ejecutar cola** arranca el trabajo. El modo manual utiliza tareas añadidas directamente.
 

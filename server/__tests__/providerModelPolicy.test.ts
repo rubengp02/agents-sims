@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { chooseProviderModel } from '../src/execution/providerModelPolicy.js';
-import { chooseModel } from '../src/execution/teamPolicy.js';
+import {
+  chooseModel,
+  DEFAULT_TEAM_SETTINGS,
+  validateSettings,
+} from '../src/execution/teamPolicy.js';
 import type { SubscriptionEvidence } from '../src/execution/types.js';
 
 const task = {
@@ -63,6 +67,53 @@ describe('provider model policy', () => {
     expect(() =>
       chooseProviderModel(task, { ...native, models: [] }, 'antigravity', task.prompt),
     ).toThrow('no está disponible');
+  });
+  describe('Claude', () => {
+    const efforts = ['low', 'medium', 'high', 'xhigh', 'max'];
+    const claude: SubscriptionEvidence = {
+      ...native,
+      plan: 'claude-max',
+      models: ['claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6'].map((id) => ({
+        id,
+        efforts,
+      })),
+    };
+    it.each([
+      ['chief', task.prompt, 'claude-sonnet-5-6', 'medium'],
+      ['tester', task.prompt, 'claude-opus-5-6', 'high'],
+      ['chief', 'Implementa autenticación y control de acceso.', 'claude-opus-5-6', 'high'],
+    ] as const)('routes %s by difficulty: %s', (role, objective, model, effort) => {
+      expect(chooseProviderModel({ ...task, role }, claude, 'claude', objective).choice).toEqual({
+        provider: 'claude',
+        model,
+        effort,
+      });
+    });
+    it('never downgrades demanding work when Opus has no quota', () => {
+      const onlySonnet = { ...claude, models: claude.models.slice(2) };
+      expect(() =>
+        chooseProviderModel({ ...task, role: 'tester' }, onlySonnet, 'claude', task.prompt),
+      ).toThrowError(expect.objectContaining({ code: 'optimal_model_unavailable' }));
+    });
+    it('lets only a person choose the most expensive model', () => {
+      const fable = { provider: 'claude' as const, model: 'claude-fable-5-2', effort: 'low' };
+      expect(() =>
+        chooseProviderModel({ ...task, proposedChoice: fable }, claude, 'claude', task.prompt),
+      ).toThrow();
+      expect(
+        chooseProviderModel({ ...task, override: fable }, claude, 'claude', task.prompt).choice,
+      ).toEqual(fable);
+      const sonnet = { ...fable, model: 'claude-sonnet-5-6' };
+      expect(
+        chooseProviderModel({ ...task, proposedChoice: sonnet }, claude, 'claude', task.prompt)
+          .choice,
+      ).toEqual(sonnet);
+    });
+    it('needs Claude enabled before it can be the team provider', () => {
+      const settings = { ...DEFAULT_TEAM_SETTINGS, defaultProvider: 'claude' as const };
+      expect(() => validateSettings(settings)).toThrow();
+      expect(validateSettings({ ...settings, claudeEnabled: true }).defaultProvider).toBe('claude');
+    });
   });
   it('leaves Codex routing and the Chief proposal unchanged', () => {
     const evidence = {

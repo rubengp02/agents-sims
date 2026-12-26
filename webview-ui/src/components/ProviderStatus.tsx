@@ -24,6 +24,8 @@ export function ProviderStatus({ provider }: { provider: TeamAvailability }) {
               {inspection.includedUsage.windows.map((window) => (
                 <li key={window.id}>
                   {window.id
+                    .replace('claude:seven_day', 'Claude · semanal')
+                    .replace('claude:five_hour', 'Claude · cinco horas')
                     .replace(':Weekly Limit Remaining', ' · semanal')
                     .replace(':Five Hour Limit Remaining', ' · cinco horas')}
                   : {100 - window.usedPercent}% disponible. Renovación:{' '}

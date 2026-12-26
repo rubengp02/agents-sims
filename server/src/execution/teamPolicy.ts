@@ -2,6 +2,9 @@ import type { TeamChoice, TeamSettings, TeamTask } from '../../../core/src/team.
 import { assessTask } from './taskAssessment.js';
 import { ExecutionBlocked, type SubscriptionEvidence } from './types.js';
 
+/** Fable consumes far more included quota: only a person can choose it. */
+export const CLAUDE_AUTOMATIC_MODEL = /^claude-(opus|sonnet)-/;
+
 export const DEFAULT_TEAM_SETTINGS: TeamSettings = {
   mode: 'auto',
   claudeEnabled: false,
@@ -17,12 +20,13 @@ export const DEFAULT_TEAM_SETTINGS: TeamSettings = {
 export function validateSettings(value: TeamSettings): TeamSettings {
   if (
     (value.defaultProvider !== undefined &&
-      !['codex', 'antigravity'].includes(value.defaultProvider)) ||
-    (value.defaultProvider === 'antigravity' && value.antigravityEnabled !== true)
+      !['codex', 'claude', 'antigravity'].includes(value.defaultProvider)) ||
+    (value.defaultProvider === 'antigravity' && value.antigravityEnabled !== true) ||
+    (value.defaultProvider === 'claude' && value.claudeEnabled !== true)
   )
     throw new ExecutionBlocked(
       'invalid_settings',
-      'Habilita Antigravity antes de seleccionarlo como proveedor del equipo.',
+      'Habilita el proveedor antes de seleccionarlo para el equipo.',
     );
   if (
     value.experimentalParallelWriters !== undefined &&
@@ -102,7 +106,11 @@ export function chooseModel(
             ['low', 'medium', 'high'].includes(proposed.effort)))) ||
       (proposed.provider === 'antigravity' &&
         evidence.plan === 'google-included' &&
-        proposed.effort === 'default');
+        proposed.effort === 'default') ||
+      (proposed.provider === 'claude' &&
+        evidence.plan.startsWith('claude-') &&
+        CLAUDE_AUTOMATIC_MODEL.test(proposed.model) &&
+        ['low', 'medium', 'high'].includes(proposed.effort));
     if (
       !allowed ||
       !evidence.models.some((m) => m.id === proposed.model && m.efforts.includes(proposed.effort))

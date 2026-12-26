@@ -209,7 +209,7 @@ async function main(): Promise<void> {
             }),
         claude: preview
           ? { ...previewExecutor, provider: 'claude' }
-          : new ClaudeExecutor(() => team.snapshot().settings.claudeEnabled),
+          : new ClaudeExecutor(executionDirectory, () => team.snapshot().settings.claudeEnabled),
         antigravity: preview
           ? { ...previewExecutor, provider: 'antigravity' }
           : new AntigravityExecutor(

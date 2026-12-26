@@ -174,7 +174,7 @@ test('team plans, assigns, runs dependencies and animates real office messages @
     await page.getByRole('button', { name: 'Conversaciones', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Equipo de agentes' });
     await expect(panel.getByLabel('Modo de asignación')).toHaveValue('auto');
-    await expect(panel.getByText('Habilitar comprobación de Claude')).toBeVisible();
+    await expect(panel.getByText('Habilitar Claude (Anthropic)')).toBeVisible();
     await panel
       .getByText('Organización del trabajo · un Programador por defecto', { exact: true })
       .click();

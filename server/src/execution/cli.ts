@@ -40,7 +40,8 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
   const provider = flags['--provider'] ?? 'codex';
   let executor: OfficialExecutor;
   if (provider === 'codex') executor = new CodexExecutor(resolve('.local-office', 'executions'));
-  else if (provider === 'claude') executor = new ClaudeExecutor(() => true);
+  else if (provider === 'claude')
+    executor = new ClaudeExecutor(resolve('.local-office', 'executions'), () => true);
   else if (provider === 'antigravity')
     executor = new AntigravityExecutor(resolve('.local-office', 'executions'), () => true);
   else throw new ExecutionBlocked('provider_unknown', 'Proveedor no permitido.');
@@ -48,7 +49,7 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
     const evidence = await executor.diagnose().catch((error: unknown) => {
       if (error instanceof ExecutionBlocked && error.inspection) {
         console.log(
-          `Antigravity CLI ${error.inspection.cliVersion}: catálogo consultado; ejecución bloqueada.`,
+          `${provider === 'claude' ? 'Claude Code' : 'Antigravity CLI'} ${error.inspection.cliVersion}: catálogo consultado; ejecución bloqueada.`,
         );
         for (const model of error.inspection.models) console.log(`  ${model.id}: ${model.label}`);
         for (const check of error.inspection.checks)
@@ -64,12 +65,24 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
         console.log(`  ${model.id}: ${model.efforts.join(', ')}`);
       return;
     }
+    if (provider === 'claude') {
+      console.log(
+        `Claude Code ${evidence.inspection?.cliVersion}: suscripción ${evidence.plan.replace('claude-', '')} y cuota incluida comprobadas; consumo adicional desactivado.`,
+      );
+      for (const window of evidence.quota)
+        console.log(
+          `  ${window.id.replace('claude:', '')}: ${window.usedPercent}% usado, renovación ${new Date(window.resetsAt * 1000).toLocaleString()}`,
+        );
+      for (const model of evidence.models)
+        console.log(`  ${model.id}: ${model.efforts.join(', ')}`);
+      return;
+    }
     console.log(
       `Codex: sesión de ChatGPT ${evidence.plan}. Comprobación actual correcta; sin créditos adicionales comunicados. Cada tarea volverá a verificarse.`,
     );
     console.log('Modelos y razonamientos anunciados:');
     for (const model of evidence.models) console.log(`  ${model.id}: ${model.efforts.join(', ')}`);
-    console.log('Claude: desactivado.');
+    console.log('Claude: compruébalo con npm run agent:check:claude.');
     return;
   }
   // Check before asking the user to type a task; execute checks again before start.

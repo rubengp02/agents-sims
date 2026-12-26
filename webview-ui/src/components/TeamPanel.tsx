@@ -209,10 +209,14 @@ export function TeamPanel({ onClose }: { onClose: () => void }) {
                     void action('settings', {
                       ...snapshot.settings,
                       claudeEnabled: event.target.checked,
+                      defaultProvider:
+                        !event.target.checked && snapshot.settings.defaultProvider === 'claude'
+                          ? 'codex'
+                          : snapshot.settings.defaultProvider,
                     })
                   }
                 />{' '}
-                Habilitar comprobación de Claude
+                Habilitar Claude (Anthropic)
               </label>
               <label className="flex items-center gap-4">
                 <input
@@ -247,6 +251,9 @@ export function TeamPanel({ onClose }: { onClose: () => void }) {
                 }
               >
                 <option value="codex">Codex</option>
+                <option value="claude" disabled={!snapshot.settings.claudeEnabled}>
+                  Claude
+                </option>
                 <option value="antigravity" disabled={!snapshot.settings.antigravityEnabled}>
                   Antigravity
                 </option>
@@ -258,9 +265,13 @@ export function TeamPanel({ onClose }: { onClose: () => void }) {
                 Motor actual:{' '}
                 {snapshot.capabilities?.engine === 'agent-orchestrator'
                   ? 'Agent Orchestrator'
-                  : snapshot.capabilities
-                    ? 'Codex CLI'
-                    : 'no comunicado'}
+                  : snapshot.capabilities?.engine === 'claude-cli'
+                    ? 'Claude Code'
+                    : snapshot.capabilities?.engine === 'antigravity-cli'
+                      ? 'Antigravity'
+                      : snapshot.capabilities
+                        ? 'Codex CLI'
+                        : 'no comunicado'}
                 . Aislamiento de escritores:{' '}
                 {snapshot.capabilities?.isolatedWriters ? 'disponible' : 'no disponible'}.
               </p>
@@ -294,7 +305,7 @@ export function TeamPanel({ onClose }: { onClose: () => void }) {
             </Button>
             <div className="my-8 space-y-4">
               {snapshot.providers.length === 0 && (
-                <p>Codex disponible para comprobar. Claude desactivado inicialmente.</p>
+                <p>Comprueba tus suscripciones para ver los modelos disponibles.</p>
               )}
               {snapshot.providers.map((provider) => (
                 <ProviderStatus key={provider.provider} provider={provider} />

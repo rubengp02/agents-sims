@@ -1,39 +1,46 @@
-/**
- * Adapted from Claw-Empire buildAgentArgs in core/cli-tools.ts at
- * 66a24ea7df2435ef897c48c147deb7ec572c01c2, Apache-2.0.
- * Changes: no permission bypass, bounded turns, safe mode, stdin prompt,
- * explicit effort and strict MCP. See THIRD_PARTY_NOTICES.md.
- * Constructing arguments does not authorize execution; subscription gate is mandatory.
- */
 import type { ExecuteOptions } from './types.js';
 
+/** Fixed name: it becomes the `mcp__oficina__` prefix of every permitted tool. */
+export const CLAUDE_OFFICE_SERVER = 'oficina';
+
+/**
+ * Constructing arguments does not authorize execution; the subscription gate is mandatory.
+ *
+ * `--restricted` ignores user/project settings, hooks and plugins, removes command
+ * execution and confines file tools to the working directory. `--safe-mode` is not
+ * equivalent: it also drops the servers passed with `--mcp-config`.
+ */
 export function buildClaudeArguments(
-  options: ExecuteOptions,
+  options: Pick<ExecuteOptions, 'allowWrites'>,
   model: string,
   effort: string,
+  mcpConfig?: string,
 ): string[] {
+  const writes = !mcpConfig && options.allowWrites === true;
   return [
     '--print',
     '--verbose',
+    '--input-format',
+    'stream-json',
     '--output-format',
     'stream-json',
-    '--safe-mode',
+    '--restricted',
     '--strict-mcp-config',
-    '--mcp-config',
-    '{"mcpServers":{}}',
-    '--setting-sources',
-    '',
+    ...(mcpConfig ? ['--mcp-config', mcpConfig] : []),
     '--no-chrome',
+    '--disable-slash-commands',
     '--no-session-persistence',
     '--permission-mode',
-    'dontAsk',
-    '--max-turns',
-    '12',
+    writes ? 'acceptEdits' : 'dontAsk',
+    '--permission-prompts',
+    'none',
     '--model',
     model,
     '--effort',
     effort,
     '--tools',
-    options.allowWrites ? 'Read,Glob,Grep,Edit,Write,Bash' : 'Read,Glob,Grep',
+    // With the office bridge every read, write and check is mediated by its MCP tools.
+    mcpConfig ? '' : writes ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep',
+    ...(mcpConfig ? ['--allowedTools', `mcp__${CLAUDE_OFFICE_SERVER}__*`] : []),
   ];
 }

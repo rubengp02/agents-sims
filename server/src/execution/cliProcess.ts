@@ -100,7 +100,7 @@ export async function discoverCodex(env = process.env): Promise<CliRuntime> {
   return runtimes[0];
 }
 
-function compareVersions(a: string, b: string): number {
+export function compareVersions(a: string, b: string): number {
   const x = a.split(/[.-]/).map(Number);
   const y = b.split(/[.-]/).map(Number);
   for (let index = 0; index < 3; index++)

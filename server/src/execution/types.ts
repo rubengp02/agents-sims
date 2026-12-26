@@ -1,8 +1,13 @@
-import type { ProviderInspection, TeamRole } from '../../../core/src/team.js';
+import type { ExecutionEngine, ProviderInspection, TeamRole } from '../../../core/src/team.js';
 import type { ExecutionMetrics } from './executionMetrics.js';
 import type { OwnedWorkspace, WorkflowWorkspaceManager } from './workflowWorkspace.js';
 
 export type ProviderId = 'codex' | 'claude' | 'antigravity';
+export type { ExecutionEngine } from '../../../core/src/team.js';
+/** Engines whose turns receive the office MCP bridge and visual attachments. */
+export const usesOfficeTools = (engine: ExecutionEngine | undefined): boolean =>
+  engine === 'codex-app-server' || engine === 'antigravity-cli' || engine === 'claude-cli';
+
 export type RunStatus =
   'checking' | 'running' | 'completed' | 'paused' | 'cancelled' | 'failed' | 'blocked';
 
@@ -26,7 +31,7 @@ export interface ModelCapability {
 export interface SubscriptionEvidence {
   inspection?: ProviderInspection;
   checkedAt: number;
-  plan: 'plus' | 'pro' | 'google-included';
+  plan: 'plus' | 'pro' | 'google-included' | 'claude-pro' | 'claude-max' | 'claude-ultra';
   quota: Array<{ id: string; usedPercent: number; resetsAt: number }>;
   models: ModelCapability[];
 }
@@ -56,7 +61,7 @@ export interface RunRecord {
   subscriptionCheckedAt?: number;
   contextFingerprint?: string;
   sessionMode?: 'new' | 'resume';
-  engine?: 'codex-cli' | 'codex-app-server' | 'agent-orchestrator' | 'antigravity-cli';
+  engine?: ExecutionEngine;
   executionProject?: string;
   toolCalls?: number;
   /** Set before any tool/approval begins, including operations without a receipt. */
@@ -111,7 +116,7 @@ export interface OfficialExecutor {
   readonly executionEvidence?: import('../../../core/src/deliveryEvidence.js').ExecutionEvidenceKind;
   readonly workspaceManager?: WorkflowWorkspaceManager;
   readonly provider: ProviderId;
-  readonly engine?: 'codex-cli' | 'codex-app-server' | 'agent-orchestrator' | 'antigravity-cli';
+  readonly engine?: ExecutionEngine;
   readonly maxConcurrentReadOnly?: 1 | 2;
   readonly supportsSteering?: boolean;
   /** A controlled office interruption; never claims native in-turn steering. */
