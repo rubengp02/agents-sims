@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as http from 'http';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -127,9 +128,30 @@ describe('PixelAgentsServer', () => {
   // 6. Hook endpoint rejects oversized body
   it('hook endpoint returns 413 for oversized body', async () => {
     const config = await server.start();
-    const bigBody = 'x'.repeat(70_000); // > 64KB
-    const res = await postHook(config.port, config.token, bigBody);
-    expect(res.status).toBe(413);
+    // The server answers and closes without reading the body. Sending it anyway races
+    // with that close and can reset the socket on Windows before the answer is read.
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port: config.port,
+          path: '/api/hooks/claude',
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': 70_000, // > 64KB
+            Authorization: `Bearer ${config.token}`,
+          },
+        },
+        (res) => {
+          resolve(res.statusCode);
+          req.destroy();
+        },
+      );
+      req.on('error', reject);
+      req.flushHeaders();
+    });
+    expect(status).toBe(413);
   });
 
   // 7. Hook endpoint rejects invalid JSON
