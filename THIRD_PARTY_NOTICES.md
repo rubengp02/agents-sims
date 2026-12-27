@@ -14,11 +14,11 @@ The Claude argument construction in
 under the Apache License, Version 2.0. A copy is included at
 `licenses/Claw-Empire-Apache-2.0.txt`.
 
-Modifications: remove permission bypass, reduce maximum turns, add safe mode,
-strict empty MCP configuration, disabled customization sources/browser/session
-persistence, explicit effort and allowed tools. The subscription gate is separate
-and currently blocks Claude inference because additional usage cannot be verified
-before execution through a documented official CLI interface.
+Modifications: remove permission bypass, add bidirectional structured input,
+restricted mode, strict MCP configuration limited to the local office, disabled
+browser/slash commands/session persistence, explicit effort and allowed tools. The
+subscription gate is separate and mandatory: it blocks Claude inference unless the
+official CLI reports included quota and disabled additional usage.
 
 Claw-Empire's separation of tasks, agent roles and execution events informed our
 new local queue. Its credential readers, direct HTTP provider requests, API/OAuth

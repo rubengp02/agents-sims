@@ -7,6 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const localDir = path.join(root, '.local-office');
 const stateFile = path.join(localDir, 'server.json');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'office.config.json'), 'utf8'));
+const MAX_LOG_BYTES = 5 * 1024 * 1024;
 const knownProviders = ['claude', 'hermes', 'codex', 'antigravity'];
 if (
   !Number.isInteger(config.port) ||
@@ -105,6 +106,9 @@ if (action === 'status') {
   if (!fs.existsSync(cli)) throw new Error('Falta compilar la aplicacion: ejecuta npm run build.');
   fs.mkdirSync(localDir, { recursive: true });
   const logPath = path.join(localDir, 'server.log');
+  // Keep one previous log so an old failure can still be read without growing forever.
+  if (fs.existsSync(logPath) && fs.statSync(logPath).size > MAX_LOG_BYTES)
+    fs.renameSync(logPath, `${logPath}.anterior`);
   const log = fs.openSync(logPath, 'a');
   const args = [
     cli,
@@ -121,6 +125,8 @@ if (action === 'status') {
     detached: true,
     windowsHide: true,
     stdio: ['ignore', log, log],
+    // Per-event tracing is only useful while investigating: set it to 1 to get it back.
+    env: { ...process.env, PIXEL_AGENTS_DEBUG: process.env.PIXEL_AGENTS_DEBUG ?? '0' },
   });
   fs.closeSync(log);
   await new Promise((resolve, reject) => {

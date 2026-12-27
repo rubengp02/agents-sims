@@ -65,6 +65,7 @@ describe('office browser runtime (local fixture, no AI)', () => {
     let screenshots = 0;
     const runtime = new OfficeToolRuntime({
       stateDir,
+      browserArgs: ['--no-proxy-server'],
       saveArtifact: async () => ({ id: `image-${++screenshots}` }),
     });
     const session = runtime.createSession({

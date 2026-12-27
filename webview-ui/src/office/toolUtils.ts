@@ -1,4 +1,4 @@
-import { ZOOM_DEFAULT_DPR_FACTOR, ZOOM_MIN } from '../constants.js';
+import { TILE_SIZE, ZOOM_DEFAULT_DPR_FACTOR, ZOOM_MAX, ZOOM_MIN } from '../constants.js';
 
 /** Map status prefixes back to tool names for animation selection */
 const STATUS_TO_TOOL: Record<string, string> = {
@@ -25,6 +25,18 @@ export function extractToolName(status: string): string | null {
 export function defaultZoom(): number {
   const dpr = window.devicePixelRatio || 1;
   return Math.max(ZOOM_MIN, Math.round(ZOOM_DEFAULT_DPR_FACTOR * dpr));
+}
+
+/** Largest integer zoom that shows the whole map in the given device pixels. */
+export function fitZoom(
+  map: { cols: number; rows: number },
+  width: number,
+  height: number,
+): number {
+  const zoom = Math.floor(
+    Math.min(width / (map.cols * TILE_SIZE), height / (map.rows * TILE_SIZE)),
+  );
+  return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom));
 }
 
 // ── Provider capabilities (tool taxonomy for rendering decisions) ────────────

@@ -68,15 +68,20 @@ test.describe('Areas (single-folder)', () => {
     });
   });
 
-  test('the Areas tool button is hidden without workspace folders @area:areas', async ({
-    pixelAgents,
-  }) => {
-    const { frame, narrator } = pixelAgents;
-    narrator.step('opening the layout editor with no workspace folders configured');
-    await enterEditMode(frame);
-    // Single-folder fixture sends no workspaceFolders → the Areas button is gated off.
-    await expect(frame.locator('button[title*="Define folder-bound areas"]')).toHaveCount(0);
-    narrator.check('no Areas tool button — the tool is gated on having folders to map');
+  test.describe('layout without areas (negative gate)', () => {
+    // The bundled layout ships zones, so the gate needs a layout that has none.
+    test.use({ seedLayout: buildSeedLayout({}) });
+
+    test('the Areas tool button is hidden without workspace folders @area:areas', async ({
+      pixelAgents,
+    }) => {
+      const { frame, narrator } = pixelAgents;
+      narrator.step('opening the layout editor with no workspace folders configured');
+      await enterEditMode(frame);
+      // Single-folder fixture sends no workspaceFolders → the Areas button is gated off.
+      await expect(frame.locator('button[title*="Define folder-bound areas"]')).toHaveCount(0);
+      narrator.check('no Areas tool button — the tool is gated on having folders to map');
+    });
   });
 
   test.describe('seeded areas layout (positive gate)', () => {

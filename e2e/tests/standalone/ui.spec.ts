@@ -17,7 +17,7 @@ const ASSET_RELOAD_TIMEOUT_MS = 15_000;
 const CONNECTION_STATE_TIMEOUT_MS = 15_000;
 
 test.describe('Standalone / UI', () => {
-  test('external sessions stay outside the office and disappear after ending @area:standalone', async ({
+  test('external sessions join the office without controls and leave after ending @area:standalone', async ({
     page,
     standalone,
   }) => {
@@ -43,14 +43,15 @@ test.describe('Standalone / UI', () => {
       tool_input: { file_path: filePath },
     });
 
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Otras sesiones de Codex', exact: true });
-    await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
-    await expectOverlayCount(page, 0);
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
+    await expect(panel.getByText(/Sesión de Claude/)).toBeVisible();
+    await expectOverlayCount(page, 1);
+    await expect(page.getByTestId('agent-overlay').getByRole('button')).toHaveCount(0);
     await standalone.drainMessages();
 
     // Observation must not grant the office control over a personal session.
-    await expect(panel.getByRole('button')).toHaveCount(1);
+    await expect(panel.getByRole('listitem').getByRole('button')).toHaveCount(0);
     await sendHookEvent(standalone.hookServerConfig, sessionEndExit(sessionId));
     await expect(panel.getByText('No hay otras sesiones detectadas.')).toBeVisible();
 
@@ -84,11 +85,11 @@ test.describe('Standalone / UI', () => {
       tool_input: { file_path: filePath },
     });
 
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Otras sesiones de Codex', exact: true });
-    await expect(panel.getByText(/Sesión de claude/)).toBeVisible();
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Otras sesiones', exact: true });
+    await expect(panel.getByText(/Sesión de Claude/)).toBeVisible();
     await panel.getByRole('button', { name: 'Volver a la oficina', exact: true }).click();
-    await expectOverlayCount(page, 0);
+    await expect(page.getByText(/Sesión de Claude/)).toHaveCount(0);
     await expect(page.getByText(/JSONL (connected|not found)/)).toHaveCount(0);
   });
 
@@ -100,9 +101,9 @@ test.describe('Standalone / UI', () => {
     await standalone.drainMessages();
 
     await modal
-      .locator('input[placeholder="Absolute asset directory path"]')
+      .locator('input[placeholder="Ruta completa de la carpeta de recursos"]')
       .fill(standalone.workspaceDir);
-    await modal.locator('button', { hasText: 'Add' }).click();
+    await modal.locator('button', { hasText: 'Añadir' }).click();
 
     // getByTitle matches the title attribute literally; a raw CSS
     // [title="..."] selector would mis-parse the backslashes in a Windows path
@@ -131,7 +132,7 @@ test.describe('Standalone / UI', () => {
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      modal.locator('button', { hasText: 'Export Layout' }).click(),
+      modal.locator('button', { hasText: 'Exportar diseño' }).click(),
     ]);
 
     expect(download.suggestedFilename()).toBe('pixel-agents-layout.json');
@@ -182,19 +183,19 @@ test.describe('Standalone / UI', () => {
     // convention): give the runtime a chance to render the indicator wrongly
     // before checking absence.
     await page.waitForTimeout(500);
-    await expect(page.getByText(/Reconnecting|Disconnected/)).toHaveCount(0);
+    await expect(page.getByText(/Reconectando|Sin conexión/)).toHaveCount(0);
 
     // Fallback for assumption A1: `page.context().setOffline(true)` does not
     // reliably close an already-open WebSocket on this Chromium build (verified
     // empirically — the indicator never appeared). Stopping the real host
     // process closes the socket from the server side instead.
     await standalone.stopHost();
-    await expect(page.getByText(/Reconnecting|Disconnected/)).toBeVisible({
+    await expect(page.getByText(/Reconectando|Sin conexión/)).toBeVisible({
       timeout: CONNECTION_STATE_TIMEOUT_MS,
     });
 
     await standalone.startHost();
-    await expect(page.getByText(/Reconnecting|Disconnected/)).toHaveCount(0, {
+    await expect(page.getByText(/Reconectando|Sin conexión/)).toHaveCount(0, {
       timeout: CONNECTION_STATE_TIMEOUT_MS,
     });
   });

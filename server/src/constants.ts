@@ -24,6 +24,11 @@ export const EXTERNAL_SCAN_INTERVAL_MS = 3000;
 export const EXTERNAL_ACTIVE_THRESHOLD_MS = 120_000; // 2 minutes
 /** Remove external agents after this much inactivity */
 // export const EXTERNAL_STALE_TIMEOUT_MS = 300_000; // 5 minutes - deprecated
+/** Sessions idle for longer than this are not brought back when the office restarts. They
+ *  reappear by themselves as soon as they write again. */
+export const RESTORE_MAX_IDLE_MS = 24 * 60 * 60 * 1000;
+/** Claude names transcripts after the session UUID; other names carry no identity. */
+export const SESSION_UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export const EXTERNAL_STALE_CHECK_INTERVAL_MS = 30_000;
 /** Cooldown after user closes an agent via X. Must be > EXTERNAL_ACTIVE_THRESHOLD_MS
  *  so the file's mtime becomes stale before the dismissal expires. */
@@ -42,6 +47,8 @@ export const CONTEXT_WINDOW_TIERS = [200_000, 1_000_000] as const;
 export const CONTEXT_SEED_TAIL_BYTES = 256 * 1024;
 
 // ── Global Session Scanning ─────────────────────────────────
+/** Bytes read from each end of a transcript to find the folder it belongs to. */
+export const TRANSCRIPT_CWD_HEAD_BYTES = 64 * 1024;
 /** Only adopt global JSONL files larger than this (filters out empty/init-only sessions) */
 export const GLOBAL_SCAN_ACTIVE_MIN_SIZE = 3_072; // 3KB
 /** Only adopt global JSONL files modified within this window */
@@ -99,3 +106,17 @@ export const PALETTE_COUNT = 6;
  *  clientMessageHandler to guard saveAgentSeats payloads from a remote or
  *  hand-edited source corrupting the stored values with out-of-range values. */
 export const HUE_SHIFT_MAX_DEG = 360;
+
+// ── Observed sessions ───────────────────────────────────────
+/** A tool open this long without news is worth a look, though it may just be slow. */
+export const STALLED_TOOL_AFTER_MS = 10 * 60 * 1000;
+/** Beyond this the session was most likely closed without telling anyone. */
+export const STALLED_TOOL_FORGET_MS = 3 * 60 * 60 * 1000;
+/** How long a permission question waits for the office before Claude asks as usual. */
+export const SESSION_APPROVAL_WAIT_MS = 120_000;
+/** Claude cancels a hook after this many seconds. Longer than the wait plus delivery. */
+export const PERMISSION_HOOK_TIMEOUT_SEC = 130;
+export const OFFICE_APPROVALS_SETTING = 'approveFromOffice';
+export const HISTORY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const HISTORY_MAX_ITEMS = 20;
+export const HISTORY_MAX_TRANSCRIPT_BYTES = 32 * 1024 * 1024;

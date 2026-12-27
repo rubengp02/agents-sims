@@ -1,67 +1,69 @@
 # Tu oficina de agentes
 
-La aplicación está instalada en la raíz de este repositorio, conservando el diseño original.
+1. Haz doble clic en **ABRIR-OFICINA.cmd**. Se abrirá el navegador en <http://127.0.0.1:4173>.
+2. Trabaja con Claude Code o Codex como haces normalmente. Tus sesiones aparecen como personajes,
+   con el nombre de su carpeta y una etiqueta de borde discontinuo.
+3. Para apagarla, haz doble clic en **CERRAR-OFICINA.cmd**. Cerrar solo el navegador la deja funcionando.
 
-1. Haz doble clic en **ABRIR-OFICINA.cmd**. Se abrirá el navegador.
-2. Trabaja con Codex como haces normalmente. Las sesiones locales con actividad aparecen como personajes.
-3. Usa **+ / −** para acercar o alejar la vista.
-4. **Layout** abre el editor de la oficina. **Settings** contiene los ajustes, la importación y la exportación.
-5. Para apagarla, haz doble clic en **CERRAR-OFICINA.cmd**. Cerrar únicamente el navegador deja la oficina funcionando.
+Después de reiniciar Windows, vuelve a abrirla. Si la reinicias con el navegador abierto, actualiza la página.
 
-Dirección: <http://127.0.0.1:4173>.
+## La barra inferior
 
-Después de reiniciar Windows, vuelve a usar **ABRIR-OFICINA.cmd**. Si reinicias la oficina con el navegador abierto, actualiza la página.
+| Botón              | Para qué sirve                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| **Te necesitan**   | Sesiones que esperan tu permiso, te preguntan algo, han terminado o llevan más de diez minutos sin novedades. |
+| **Otras sesiones** | Qué hace cada sesión, cuánto contexto ocupa, qué ha hecho, el historial de siete días y la cuota.             |
+| **Diseño**         | Editor de la oficina: distribución, suelos, paredes, muebles, zonas y mascotas.                               |
+| **Ajustes**        | Sonidos, etiquetas, importar y exportar el diseño.                                                            |
+| **Conversaciones** | Encargar trabajo desde la oficina.                                                                            |
 
-## Codex y Claude
+### Zonas de proyecto
 
-Codex está activado. Claude Code y Hermes están desactivados, pero su código sigue disponible.
-No necesitas Claude ni una clave de API para ver tu actividad de Codex. No se han cambiado tus cuentas.
+Hay tres zonas de seis puestos. Las sesiones de un mismo proyecto se sientan juntas y cada proyecto nuevo
+ocupa una zona libre; con más de tres, comparten. Para fijar tú qué zona usa cada proyecto, abre
+**Diseño** y sus zonas. La oficina se ajusta a la ventana; si cambias el zoom, se respeta hasta recargar.
 
-La oficina muestra actividad. Ya puedes encargar una tarea con **EJECUTAR-TAREA.cmd**, que usa Codex CLI con tu sesión de ChatGPT y vuelve a comprobar suscripción, cuota y ausencia de créditos adicionales antes de arrancar. **COMPROBAR-AGENTES.cmd** consulta el estado sin enviar una tarea a la IA. Tus dos suscripciones no se convierten automáticamente en dos personajes ni se combinan: cada personaje representa una sesión local detectada. Las sesiones en otro ordenador o usuario no se conectan automáticamente.
+### Avisos de Windows
 
-Las pruebas automáticas usan datos simulados en carpetas temporales. También se han hecho comprobaciones reales breves de Codex con razonamiento bajo, después de verificar sesión y cuota, sin herramientas ni cambios en archivos.
+En **Te necesitan**, marca **Avisarme en Windows cuando esté en otra ventana**. El aviso dice qué
+proyecto te necesita, sin mostrar el comando. La pestaña de la oficina tiene que seguir abierta.
 
-## Ejecutar una tarea
+### Responder a los permisos desde la oficina
 
-1. Abre la oficina con **ABRIR-OFICINA.cmd**.
-2. Abre **EJECUTAR-TAREA.cmd**.
-3. Escribe la ruta completa de la carpeta del proyecto y después la tarea.
-4. Verás la respuesta en esa ventana; la oficina observará la sesión cuando Codex publique su actividad. Puedes interrumpir con **Ctrl+C**.
+Está desactivado. Para usarlo, marca **Responder aquí a los permisos de Claude Code** en **Te necesitan**.
 
-Este lanzador usa GPT-6.1 Sol con razonamiento bajo y **solo lectura** por defecto. El cambio explícito de modelo, razonamiento y permiso para editar está documentado en [Ejecución oficial](docs/EJECUCION_OFICIAL.md).
+- Verás la herramienta y todo lo que va a recibir. Puedes permitirlo una vez, denegarlo o dejarlo para Claude.
+- Nada se aprueba solo. Si no respondes en dos minutos, cierras la oficina o algo falla, Claude te
+  lo pregunta como siempre. Las preguntas y los planes de Claude se responden siempre en Claude.
+- En una terminal, la pregunta de Claude puede no salir hasta que la oficina la devuelva: pulsa
+  **Responder en Claude** o desactiva la opción.
+- Las sesiones que ya estaban abiertas pueden necesitar reiniciarse para usarlo.
+- Un programa que ya se ejecute con tu usuario podría hablar con la oficina local. Con sesiones a las
+  que permites ejecutar cualquier comando sin preguntar, déjalo desactivado.
 
-## Encargar trabajo al equipo desde la oficina
+## Encargar trabajo
 
-Pulsa **Equipo**. Se mantienen las dos vistas: **Oficina y panel** y **Mesa de asignaciones**.
+Abre **Conversaciones**, elige la carpeta, escribe y pulsa **Enviar**. Lo hace **un solo agente**, que en
+la comparación medida dio el mismo resultado que el equipo con menos tiempo y menos cuota.
 
-1. Deja **Automático** y escribe la carpeta del proyecto y tu objetivo.
-2. Para algo sencillo, elige personaje y pulsa **Añadir tarea sin plan**. Para varios pasos, **Pedir plan al Jefe** prepara las tareas usando una llamada.
-3. Revisa el plan y pulsa **Ejecutar cola**. Cada tarjeta muestra modelo solicitado, razonamiento, motivo de elección, estado y respuesta.
-4. Puedes cambiar modelos, usar modo manual o mixto, ajustar límites y pausar el equipo.
+Para un trabajo grande que necesite varios papeles y revisión, abre **Opciones del encargo** y marca
+**El Jefe coordina al equipo hasta completar el objetivo**.
 
-El Jefe organiza el orden: puede hacer coincidir hasta dos análisis independientes
-de solo lectura. Arquitectura y diseño preceden al código cuando forman parte del
-plan, y el Tester espera a la implementación. Las escrituras se mantienen
-exclusivas. Cada tarjeta indica si puede trabajar o qué resultado está esperando.
+Se usan los programas oficiales con tu suscripción, sin claves API. Antes de cada encargo se comprueba
+la cuota incluida. Codex es el proveedor inicial; Claude se activa como explica [su guía](docs/CLAUDE.md).
 
-La ejecución real de Codex está conectada. Claude tiene adaptador e interruptor de comprobación, pero sigue bloqueado: su CLI no permite demostrar previamente que el consumo adicional de pago esté desactivado. No se utilizará una clave API para resolverlo.
+También puedes usar **EJECUTAR-TAREA.cmd** (Codex, solo lectura por defecto) y **COMPROBAR-AGENTES.cmd**,
+que consulta el estado sin enviar trabajo a la IA.
 
-Los planes y respuestas se conservan mientras el servidor siga abierto. Reiniciarlo vacía la cola. Los límites se guardan. **Pedir plan al Jefe** genera un plan; **Ejecutar cola** arranca el trabajo. El modo manual utiliza tareas añadidas directamente.
+## Si algo no aparece
 
-Consulta [Uso del equipo y límites](docs/EQUIPO_MULTIAGENTE.md) para más información.
-
-Por defecto se observan las sesiones locales de todos los proyectos de Codex. Puedes cambiar **Watch All Sessions** en Settings; el próximo arranque vuelve a aplicar el valor de `office.config.json`. Con Codex conviene dejarlo activo: el filtro original de proyectos está pensado para Claude.
-
-Si todavía no aparece ningún personaje, encarga una tarea a Codex y espera unos segundos. Las sesiones sin actividad reciente pueden no aparecer y los personajes pueden retirarse tras unos diez minutos de inactividad. No representan una medida exacta de si el proceso de Codex sigue abierto.
-
-## Cambios de diseño
-
-No se ha rediseñado la aplicación. El editor original permite modificar la distribución, suelos, paredes y mobiliario; los ajustes permiten cargar paquetes externos. Editar visualmente absolutamente todos los aspectos todavía no es una función existente: lo iremos construyendo según tus decisiones.
-
-Google Antigravity no está integrado. Se conserva la separación por integraciones para estudiar una conexión oficial más adelante.
+- Una sesión aparece cuando tiene actividad. Si lleva más de un día parada, no vuelve al reiniciar hasta que escriba.
+- Para dejar de ver las sesiones de Claude, quita `claude` de `providers` en `office.config.json`.
+- El registro está en `.local-office/server.log`. Se renueva al arrancar si supera 5 MB.
+- No se ven las sesiones de otro ordenador o de otro usuario.
 
 ## Más información
 
+- [Uso del equipo y límites](docs/EQUIPO_MULTIAGENTE.md) y [ejecución oficial](docs/EJECUCION_OFICIAL.md).
 - [Instalación, comprobaciones y límites](docs/INSTALACION_LOCAL.md).
-- [Proyecto original](https://github.com/josephndex/pixel-office).
-- [Licencia original conservada](LICENSE).
+- [Proyecto original](https://github.com/josephndex/pixel-office) y [licencia](LICENSE).

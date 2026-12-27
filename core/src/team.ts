@@ -7,6 +7,8 @@ import type { OfficeAuthentication, OfficeCapability, OfficeToolApproval } from 
 
 /** Shared wire contract. No provider credentials or shell commands cross this boundary. */
 export type TeamProvider = 'codex' | 'claude' | 'antigravity';
+export type ExecutionEngine =
+  'codex-cli' | 'codex-app-server' | 'agent-orchestrator' | 'antigravity-cli' | 'claude-cli';
 export type TeamRole = 'chief' | 'designer' | 'architect' | 'developer' | 'tester';
 export type TeamMode = 'auto' | 'manual' | 'mixed';
 export const TEAM_ROLES: Record<TeamRole, string> = {
@@ -20,7 +22,7 @@ export interface TeamSettings {
   mode: TeamMode;
   claudeEnabled: boolean;
   antigravityEnabled?: boolean;
-  defaultProvider?: 'codex' | 'antigravity';
+  defaultProvider?: TeamProvider;
   maxRuns: number;
   maxParallel: number;
   /** Explicit opt-in for experimental decompositions with two isolated writers. */
@@ -256,7 +258,7 @@ export interface TeamSnapshot {
   capabilities?: {
     steering?: boolean;
     officeRedirect?: boolean;
-    engine: 'codex-cli' | 'codex-app-server' | 'agent-orchestrator' | 'antigravity-cli';
+    engine: ExecutionEngine;
     isolatedWriters: boolean;
     budgetReview: boolean;
     checks?: Array<{ id: string; acceptance: boolean }>;

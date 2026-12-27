@@ -8,6 +8,7 @@ import {
   SERVER_JSON_DIR,
   SERVER_JSON_NAME,
   SERVERS_DIR,
+  SESSION_APPROVAL_WAIT_MS,
 } from '../../../../constants.js';
 import type { ServerConfig, ServerTarget } from '../../../../serverConfig.js';
 import { isServerConfig, isServerTarget } from '../../../../serverConfig.js';
@@ -148,6 +149,62 @@ function postToServer(
   });
 }
 
+/**
+ * Ask one server whether the person answered a permission question in the office. Anything other
+ * than an explicit answer resolves to null, which leaves the question to Claude.
+ */
+function askDecision(server: ServerTarget, body: string): Promise<'allow' | 'deny' | null> {
+  return new Promise((resolve) => {
+    const req = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: server.port,
+        path: `${HOOK_API_PREFIX}/claude/decision`,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(body),
+          Authorization: `Bearer ${server.token}`,
+        },
+        timeout: SESSION_APPROVAL_WAIT_MS + 3000,
+      },
+      (res) => {
+        let text = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk: string) => (text += chunk));
+        res.on('error', () => resolve(null));
+        res.on('end', () => {
+          try {
+            const decision =
+              res.statusCode === 200 ? (JSON.parse(text) as { decision?: unknown }).decision : null;
+            resolve(decision === 'allow' || decision === 'deny' ? decision : null);
+          } catch {
+            resolve(null);
+          }
+        });
+      },
+    );
+    req.on('error', () => resolve(null));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.end(body);
+  });
+}
+
+/** First explicit answer from any server, or null once every server has declined. */
+function firstDecision(servers: ServerTarget[], body: string): Promise<'allow' | 'deny' | null> {
+  return new Promise((resolve) => {
+    void Promise.all(
+      servers.map(async (server) => {
+        const decision = await askDecision(server, body);
+        if (decision) resolve(decision);
+      }),
+    ).then(() => resolve(null));
+  });
+}
+
 async function main(): Promise<void> {
   let input = '';
   for await (const chunk of process.stdin) input += chunk;
@@ -190,7 +247,27 @@ async function main(): Promise<void> {
   }
 
   const body = JSON.stringify(data);
-  await Promise.all(servers.map((server) => postToServer(server, body, eventName, sid)));
+  const delivered = Promise.all(
+    servers.map((server) => postToServer(server, body, eventName, sid)),
+  );
+  if (eventName === 'PermissionRequest') {
+    const behavior = await firstDecision(servers, body);
+    hookDebug(`decision sid=${sid} behavior=${behavior ?? 'none'}`);
+    if (behavior)
+      fs.writeSync(
+        1,
+        JSON.stringify({
+          hookSpecificOutput: {
+            hookEventName: 'PermissionRequest',
+            decision:
+              behavior === 'allow'
+                ? { behavior }
+                : { behavior, message: 'La persona ha denegado este permiso desde la oficina.' },
+          },
+        }),
+      );
+  }
+  await delivered;
 }
 
 main()

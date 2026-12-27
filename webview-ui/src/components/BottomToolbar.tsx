@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { WorkspaceFolder } from '../hooks/useExtensionMessages.js';
+import { t } from '../i18n.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
 import { Button } from './ui/Button.js';
@@ -14,6 +15,8 @@ interface BottomToolbarProps {
   onToggleSettings: () => void;
   workspaceFolders: WorkspaceFolder[];
   onToggleTeam?: () => void;
+  onOpenAttention?: () => void;
+  attentionCount?: number;
   onOpenSessions?: () => void;
 }
 
@@ -25,6 +28,8 @@ export function BottomToolbar({
   onToggleSettings,
   workspaceFolders,
   onToggleTeam,
+  onOpenAttention,
+  attentionCount = 0,
   onOpenSessions,
 }: BottomToolbarProps) {
   const [isFolderPickerOpen, setIsFolderPickerOpen] = useState(false);
@@ -87,7 +92,12 @@ export function BottomToolbar({
 
   return (
     <div className="absolute bottom-10 left-10 z-20 flex flex-wrap items-center gap-4 pixel-panel p-4 max-w-[calc(100%-20px)]">
-      {onOpenSessions && <Button onClick={onOpenSessions}>Otras sesiones de Codex</Button>}
+      {onOpenAttention && (
+        <Button variant={attentionCount ? 'accent' : 'default'} onClick={onOpenAttention}>
+          {attentionCount ? `Te necesitan (${attentionCount})` : 'Te necesitan'}
+        </Button>
+      )}
+      {onOpenSessions && <Button onClick={onOpenSessions}>Otras sesiones</Button>}
       {/* Hide + Agent in standalone browser mode (no terminal to interact with) */}
       {!isBrowserRuntime && (
         <div
@@ -128,16 +138,16 @@ export function BottomToolbar({
       <Button
         variant={isEditMode ? 'active' : 'default'}
         onClick={onToggleEditMode}
-        title="Edit office layout"
+        title={t('Edit office layout')}
       >
-        Layout
+        {t('Layout')}
       </Button>
       <Button
         variant={isSettingsOpen ? 'active' : 'default'}
         onClick={onToggleSettings}
-        title="Settings"
+        title={t('Settings')}
       >
-        Settings
+        {t('Settings')}
       </Button>
       {onToggleTeam && <Button onClick={onToggleTeam}>Conversaciones</Button>}
     </div>

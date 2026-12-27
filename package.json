@@ -105,6 +105,7 @@
     "benchmark:iterative:test": "node --test scripts/iterative-benchmark.test.mjs && tsx scripts/iterative-benchmark.ts --simulate",
     "benchmark:iterative:run": "tsx scripts/iterative-benchmark.ts --real",
     "agent:check": "node dist/execute.js check",
+    "agent:check:claude": "node dist/execute.js check --provider claude",
     "verify:instructions": "tsx scripts/verify-project-instructions.ts",
     "agent": "node dist/execute.js",
     "vscode:prepublish": "npm run package",
@@ -188,7 +189,6 @@
     "webview-ui/**/*.{ts,tsx,js,css,json}": "prettier --write"
   },
   "dependencies": {
-    "@fastify/cors": "^11.2.0",
     "@fastify/static": "^10.1.2",
     "@fastify/websocket": "^11.2.0",
     "@modelcontextprotocol/sdk": "^1.32.1",

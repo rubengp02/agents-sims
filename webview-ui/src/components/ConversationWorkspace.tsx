@@ -669,7 +669,10 @@ function Conversation({
         allowWrites,
         budgetMode: manualBudget ? 'manual' : 'codex',
         officeMode:
-          teamMode && !manualBudget && snapshot.capabilities?.engine !== 'agent-orchestrator',
+          // Messages for work the team already has must stay with the team.
+          (teamMode || !!officeRoot) &&
+          !manualBudget &&
+          snapshot.capabilities?.engine !== 'agent-orchestrator',
       },
     ).then((ok) => {
       if (ok) {
@@ -1029,7 +1032,7 @@ function Conversation({
             <p>
               {teamMode && !manualBudget && snapshot.capabilities?.engine !== 'agent-orchestrator'
                 ? 'El Jefe organiza el trabajo y revisa las entregas hasta completar tu objetivo.'
-                : 'Un encargo individual con el proveedor seleccionado.'}
+                : 'Un solo agente hace el encargo. Activa el equipo para trabajos grandes que necesiten varios papeles y revisión: tarda más y gasta más cuota.'}
             </p>
             {snapshot.capabilities?.budgetReview && (
               <details className="chat-project-settings">
@@ -1138,7 +1141,8 @@ export function ConversationWorkspace({
 }) {
   const library = snapshot.library!;
   const [search, setSearch] = useState('');
-  const [teamMode, setTeamMode] = useState(true);
+  // One agent finishes most work sooner and with less quota; the team is a choice.
+  const [teamMode, setTeamMode] = useState(false);
   const [addingProject, setAddingProject] = useState(() => !library.projects.length);
   const [navigationOpen, setNavigationOpen] = useState(() => {
     try {

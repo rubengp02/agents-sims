@@ -14,6 +14,24 @@
   color: var(--color-text-muted);
   font-size: 13px;
 }
+.employee-signal[data-observed] {
+  border: 2px dashed var(--color-text-muted);
+}
+.employee-signal[data-compact] {
+  max-width: 88px;
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.employee-signal[data-compact] .employee-signal-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.employee-signal-detail {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .employee-signal button {
   font: inherit;
   color: inherit;

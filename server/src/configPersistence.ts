@@ -12,6 +12,8 @@ export interface AdapterSettings {
   watchAllSessions: boolean;
   hooksEnabled: boolean;
   hooksInfoShown: boolean;
+  /** Answer permission questions of observed Claude sessions from the office. Off by default. */
+  approveFromOffice: boolean;
   showAreas: boolean;
   areaMappings: Record<string, string[]>;
 }
@@ -25,6 +27,7 @@ export const ADAPTER_SETTING_KEYS = [
   'watchAllSessions',
   'hooksEnabled',
   'hooksInfoShown',
+  'approveFromOffice',
   'showAreas',
   'areaMappings',
 ] as const;
@@ -48,6 +51,7 @@ const DEFAULT_ADAPTER_SETTINGS: AdapterSettings = {
   watchAllSessions: false,
   hooksEnabled: true,
   hooksInfoShown: false,
+  approveFromOffice: false,
   showAreas: false,
   areaMappings: {},
 };
@@ -112,6 +116,7 @@ function parseAdapterSettings(raw: unknown): AdapterSettings {
       typeof obj.hooksInfoShown === 'boolean'
         ? obj.hooksInfoShown
         : DEFAULT_ADAPTER_SETTINGS.hooksInfoShown,
+    approveFromOffice: obj.approveFromOffice === true,
     showAreas:
       typeof obj.showAreas === 'boolean' ? obj.showAreas : DEFAULT_ADAPTER_SETTINGS.showAreas,
     areaMappings: parseAreaMappings(obj.areaMappings),

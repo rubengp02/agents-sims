@@ -3,6 +3,7 @@ import type { Frame, Page } from '@playwright/test';
 import { expect, test } from '../../../fixtures/pixel-agents';
 import {
   addArea,
+  areaCard,
   enterEditMode,
   paintTile,
   readAgentSeats,
@@ -95,7 +96,7 @@ test.describe('Areas (multi-root)', () => {
 
     // Remove it via the card's × button.
     narrator.step('removing "Design" with its card\'s × button');
-    await frame.locator('button[title="Remove area"]').first().click();
+    await areaCard(frame, 'Design').locator('button[title="Remove area"]').click();
     await frame.waitForFunction(
       () =>
         !((window as TestHooksWindow).__pixelAgentsTestHooks?.getAreas?.() ?? []).some(
@@ -119,7 +120,7 @@ test.describe('Areas (multi-root)', () => {
 
     // Open the area card's "Add folder…" menu and map the alpha folder.
     narrator.step('opening Engineering\'s "Map a folder…" menu and picking alpha');
-    await frame.locator('button[title*="Map a folder"]').first().click();
+    await areaCard(frame, 'Engineering').locator('button[title*="Map a folder"]').click();
     await frame.getByText(ALPHA, { exact: true }).click();
 
     await frame.waitForFunction(
@@ -204,13 +205,13 @@ test.describe('Areas (multi-root)', () => {
       narrator.step('painting Engineering over free seats and saving the layout');
       await paintAndSaveEngineering(frame);
 
-      // beta is NOT in areaMappings → Stage 1 is skipped → it lands on an unzoned
-      // seat, never inside Engineering.
+      // beta is NOT in areaMappings → it shares out the zones nobody mapped (the bundled
+      // layout ships three), never Engineering.
       await addAgentForFolder(frame, BETA, tmpHome, mockLogFile);
       narrator.step('re-opening the panel after spawning the beta agent');
       const fresh = await reacquireFrame(window);
 
-      narrator.step('expecting the unmapped beta agent to land on an unzoned seat');
+      narrator.step('expecting the unmapped beta agent to land in a zone nobody mapped');
       await fresh.waitForFunction(
         (folder) =>
           ((window as TestHooksWindow).__pixelAgentsTestHooks?.getAgentSeats?.() ?? []).some(
@@ -222,6 +223,7 @@ test.describe('Areas (multi-root)', () => {
       const agentSeats = await readAgentSeats(fresh);
       const betaAgent = agentSeats.find((a) => a.folderName === BETA);
       expect(betaAgent?.areaLabel).not.toBe('Engineering');
+      expect(betaAgent?.areaLabel).toMatch(/^Zona \d$/);
       narrator.check(
         'the beta agent\'s seat is NOT "Engineering" — an unmapped folder is not forced in',
       );

@@ -76,6 +76,7 @@ export const projectChangeDescription =
   'Los archivos del proyecto cambiaron durante un análisis o una revisión de solo lectura. La comparación no permite identificar quién los modificó.';
 
 export const reasons: Record<string, string> = {
+  cli_failed: 'El agente se cerró con un error antes de terminar el encargo.',
   model_at_capacity:
     'El modelo está temporalmente saturado. Se conserva el trabajo; no se ha iniciado otra ejecución automáticamente.',
   app_server_rate_limited:

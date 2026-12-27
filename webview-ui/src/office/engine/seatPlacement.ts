@@ -54,3 +54,26 @@ export function closestFreeSeat(
   }
   return best;
 }
+
+export interface ZoneUse {
+  freeSeats: number;
+  /** Folders of the agents already seated there. */
+  folders: Set<string>;
+}
+
+/**
+ * Zone for a folder nobody mapped by hand: the one its project already uses, then an empty
+ * one, then the least shared. Null when no zone has a free seat.
+ */
+export function automaticZone(zones: ReadonlyMap<string, ZoneUse>, folder: string): string | null {
+  let best: string | null = null;
+  let bestScore = Infinity;
+  for (const [label, zone] of zones) {
+    if (zone.freeSeats === 0) continue;
+    const score = zone.folders.has(folder) ? -1 : zone.folders.size;
+    if (score >= bestScore) continue;
+    best = label;
+    bestScore = score;
+  }
+  return best;
+}

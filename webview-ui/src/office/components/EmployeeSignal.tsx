@@ -3,14 +3,23 @@ import './employeeSignal.css';
 import { useState } from 'react';
 
 import type { OfficePresence } from '../../../../core/src/officePresence.js';
+import { officePost } from '../../officeApi.js';
 
 export function EmployeeSignal({
   employee,
   disconnected,
+  observed,
+  expanded,
+  detail,
   onOpenConversation,
 }: {
   employee: OfficePresence;
   disconnected?: boolean;
+  /** A session opened outside the office: labelled apart from the Chief's employees. */
+  observed?: boolean;
+  /** Observed labels stay compact until pointed at, so neighbours do not cover each other. */
+  expanded?: boolean;
+  detail?: string;
   onOpenConversation?: () => void;
 }) {
   const [error, setError] = useState('');
@@ -23,16 +32,7 @@ export function EmployeeSignal({
     setOpening(true);
     setError('');
     try {
-      const state = await fetch('/api/team', { cache: 'no-store' });
-      if (!state.ok) throw new Error();
-      const { controlToken } = await state.json();
-      if (typeof controlToken !== 'string') throw new Error();
-      const response = await fetch('/api/team/conversations/select', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Office-Control': controlToken },
-        body: JSON.stringify({ id: signal.conversationId }),
-      });
-      if (!response.ok) throw new Error();
+      await officePost('/api/team/conversations/select', { id: signal.conversationId });
       onOpenConversation();
     } catch {
       setError('No se pudo abrir la conversación.');
@@ -44,9 +44,18 @@ export function EmployeeSignal({
     <div
       className="employee-signal"
       data-tone={tone}
+      data-observed={observed || undefined}
+      data-compact={(observed && !expanded) || undefined}
+      title={observed ? `${employee.name} · ${employee.project}: ${label}` : undefined}
       data-active={!disconnected && signal?.active === true}
     >
-      <span className="employee-signal-name">{employee.name}</span>
+      <span className="employee-signal-name">
+        {!observed
+          ? employee.name
+          : expanded
+            ? `${employee.name} · ${employee.project}`
+            : employee.project}
+      </span>
       {signal?.conversationId && onOpenConversation ? (
         <button
           type="button"
@@ -58,12 +67,13 @@ export function EmployeeSignal({
           <span className="employee-signal-dot" aria-hidden="true" />
           {label}
         </button>
-      ) : (
+      ) : observed && !expanded && tone === 'neutral' ? null : (
         <span>
           <span className="employee-signal-dot" aria-hidden="true" />
           {label}
         </span>
       )}
+      {detail && !disconnected && <span className="employee-signal-detail">{detail}</span>}
       {error && <span role="alert">{error}</span>}
     </div>
   );

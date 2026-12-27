@@ -17,7 +17,10 @@ import type { TeamCoordinator } from './teamCoordinator.js';
 import { ExecutionBlocked } from './types.js';
 
 /** Same-origin localhost control surface; no CORS, DNS-rebinding or unauthenticated mutations. */
-export function registerTeamRoutes(app: FastifyInstance, team: TeamCoordinator): void {
+export function registerTeamRoutes(
+  app: FastifyInstance,
+  team: TeamCoordinator,
+): (request: FastifyRequest, reply: FastifyReply) => Promise<void> {
   const controlToken = randomUUID();
   const localRequest = async (request: FastifyRequest, reply: FastifyReply) => {
     const host = request.headers.host ?? '';
@@ -504,4 +507,5 @@ export function registerTeamRoutes(app: FastifyInstance, team: TeamCoordinator):
       await team.shutdown();
     });
   });
+  return localRequest;
 }

@@ -1,8 +1,11 @@
+import * as path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
+import { normalizeProjectPath } from '../../core/src/normalizeProjectPath.js';
 import { AgentStateStore } from '../src/agentStateStore.js';
 import type { TeamCoordinator } from '../src/execution/teamCoordinator.js';
-import { employeeMessage, officePresence } from '../src/officePresence.js';
+import { officePresence } from '../src/officePresence.js';
 import type { AgentState } from '../src/types.js';
 
 function fixture() {
@@ -51,6 +54,7 @@ describe('office employee presentation', () => {
         project: 'Jefe',
         provider: 'codex',
         status: 'Disponible',
+        signal: { label: 'Disponible', tone: 'neutral', active: false },
       },
     ]);
     expect(JSON.stringify(result)).not.toContain('/private');
@@ -104,38 +108,47 @@ describe('office employee presentation', () => {
       active: false,
       tone: 'paused',
     });
-    expect(officePresence(store, team).sessions[0].signal).toBeUndefined();
+    expect(officePresence(store, team).sessions[0].signal?.label).toBe('Disponible');
   });
 
-  it('filters initial and live presentation while preserving observations in the store', () => {
-    const { store } = fixture();
-    expect(
-      employeeMessage(
-        {
-          type: 'existingAgents',
-          agents: [1, 2],
-          folderNames: { 1: 'Programador', 2: 'Jefe' },
-          agentMeta: { 1: {}, 2: {} },
-          externalAgents: { 1: true, 2: true },
-        },
-        store,
-      ),
-    ).toEqual({
-      type: 'existingAgents',
-      agents: [1],
-      folderNames: { 1: 'Programador' },
-      agentMeta: { 1: {} },
-      externalAgents: { 1: true },
+  it('reports a session as working only with recent evidence', () => {
+    const { store, team } = fixture();
+    const session = store.get(2)!;
+    const signal = () => officePresence(store, team).sessions[0].signal;
+    session.isWaiting = false;
+    // Restored or adopted mid-file: not waiting, but nothing proves it is working.
+    session.lastDataAt = 0;
+    expect(signal()).toMatchObject({ label: 'Disponible', active: false });
+    session.lastDataAt = Date.now();
+    expect(signal()).toMatchObject({ label: 'Trabajando', active: true });
+    session.isWaiting = true;
+    expect(signal()).toMatchObject({ label: 'Disponible', active: false });
+  });
+
+  it('shows a pending session permission only while its tool is open', () => {
+    const { store, team } = fixture();
+    const session = store.get(2)!;
+    session.isWaiting = false;
+    session.lastDataAt = Date.now();
+    session.permissionSent = true;
+    session.currentHookToolId = 'hook-bash';
+    expect(officePresence(store, team).sessions[0]).toMatchObject({
+      status: 'En pausa',
+      signal: { label: 'Necesita aprobación', tone: 'paused', active: false },
     });
-    for (const type of ['agentCreated', 'agentToolStart', 'agentStatus']) {
-      expect(employeeMessage({ type, id: 2 }, store)).toBeNull();
-      expect(employeeMessage({ type, id: 1 }, store)).toEqual({ type, id: 1 });
-    }
-    expect(employeeMessage({ type: 'agentClosed', id: 2 }, store)).toEqual({
-      type: 'agentClosed',
-      id: 2,
+    session.currentHookToolId = undefined;
+    expect(officePresence(store, team).sessions[0].signal?.label).toBe('Trabajando');
+  });
+
+  it("names the office's own folder instead of its encoded transcript directory", () => {
+    const { store, team } = fixture();
+    const session = store.get(2)!;
+    session.providerId = undefined;
+    session.folderName = undefined;
+    session.projectDir = path.join('/private', normalizeProjectPath(process.cwd()));
+    expect(officePresence(store, team).sessions[0]).toMatchObject({
+      name: 'Sesión de Claude',
+      project: path.basename(process.cwd()),
     });
-    expect(employeeMessage({ type: 'layoutLoaded' }, store)).toEqual({ type: 'layoutLoaded' });
-    expect(store.size).toBe(2);
   });
 });

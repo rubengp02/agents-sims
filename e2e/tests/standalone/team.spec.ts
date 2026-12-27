@@ -33,7 +33,7 @@ test('team plans, assigns, runs dependencies and animates real office messages @
     setSetting: () => {},
   });
   const runtime = { registerAgent: () => {}, unregisterAgent: () => {} } as unknown as AgentRuntime;
-  // Observing an unrelated Codex session must never create an office employee.
+  // An unrelated Codex session has its own character, never an employee's identity.
   store.set(90, {
     id: 90,
     sessionId: 'observed-fixture',
@@ -157,8 +157,8 @@ test('team plans, assigns, runs dependencies and animates real office messages @
       (window as unknown as { __PIXEL_AGENTS_E2E: boolean }).__PIXEL_AGENTS_E2E = true;
     });
     await page.goto(`http://127.0.0.1:${port}`);
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
-    const sessions = page.getByRole('dialog', { name: 'Otras sesiones de Codex' });
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
+    const sessions = page.getByRole('dialog', { name: 'Otras sesiones' });
     await expect(sessions.getByText(/Sesión de Codex/)).toBeVisible();
     await expect(sessions.getByText('Disponible', { exact: true })).toBeVisible();
     expect(runs).toBe(0);
@@ -169,12 +169,16 @@ test('team plans, assigns, runs dependencies and animates real office messages @
             window as unknown as { __pixelAgentsTestHooks?: { getCharacters?: () => unknown[] } }
           ).__pixelAgentsTestHooks?.getCharacters?.().length ?? 0,
       ),
-    ).toBe(0);
+    ).toBe(1);
+    await expect(page.locator('.employee-signal[data-observed]')).toHaveAttribute(
+      'title',
+      /^Sesión de Codex · /,
+    );
     await sessions.getByRole('button', { name: 'Volver a la oficina' }).click();
     await page.getByRole('button', { name: 'Conversaciones', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Equipo de agentes' });
     await expect(panel.getByLabel('Modo de asignación')).toHaveValue('auto');
-    await expect(panel.getByText('Habilitar comprobación de Claude')).toBeVisible();
+    await expect(panel.getByText('Habilitar Claude (Anthropic)')).toBeVisible();
     await panel
       .getByText('Organización del trabajo · un Programador por defecto', { exact: true })
       .click();
@@ -211,7 +215,8 @@ test('team plans, assigns, runs dependencies and animates real office messages @
             ).__pixelAgentsTestHooks?.getCharacters?.().length ?? 0,
         ),
       )
-      .toBe(5);
+      .toBe(6);
+    await expect(page.locator('.employee-signal[data-observed]')).toHaveCount(1);
     await page.getByRole('button', { name: 'Mesa de asignaciones' }).click();
     // Verifying changed code without scope evidence is no longer a simple explanation.
     await expect(panel.getByText('Solicitado: codex · gpt-6.1-sol · low')).toHaveCount(5);
@@ -243,14 +248,14 @@ test('team plans, assigns, runs dependencies and animates real office messages @
             ).__pixelAgentsTestHooks?.getCharacters?.().length ?? 0,
         ),
       )
-      .toBe(5);
-    await page.getByRole('button', { name: 'Otras sesiones de Codex', exact: true }).click();
+      .toBe(6);
+    await page.getByRole('button', { name: 'Otras sesiones', exact: true }).click();
     await expect(
-      page.getByRole('dialog', { name: 'Otras sesiones de Codex' }).getByText(/Sesión de Codex/),
+      page.getByRole('dialog', { name: 'Otras sesiones' }).getByText(/Sesión de Codex/),
     ).toBeVisible();
     expect(runs).toBe(5);
     expect(errors).toEqual([]);
-    expect(seats[90]).toEqual({ palette: 1, hueShift: 12 });
+    expect(seats[90]).toMatchObject({ palette: 1, hueShift: 12 });
   } finally {
     await app.close();
     rmSync(root, { recursive: true, force: true });

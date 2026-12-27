@@ -58,8 +58,18 @@ import { object, verifyChoice } from './subscriptionPolicy.js';
 import { assessTask, validateAssessment } from './taskAssessment.js';
 import { prepareTaskContext, validateContext } from './taskContext.js';
 import { parseTaskOutcome } from './taskOutcome.js';
-import { chooseModel, DEFAULT_TEAM_SETTINGS, validateSettings } from './teamPolicy.js';
-import { ExecutionBlocked, type OfficialExecutor, type RunRecord } from './types.js';
+import {
+  chooseModel,
+  CLAUDE_AUTOMATIC_MODEL,
+  DEFAULT_TEAM_SETTINGS,
+  validateSettings,
+} from './teamPolicy.js';
+import {
+  ExecutionBlocked,
+  type OfficialExecutor,
+  type RunRecord,
+  usesOfficeTools,
+} from './types.js';
 import { normalizeWorkflowPlan } from './workflowPlan.js';
 import {
   chooseWorkflowSchedule,
@@ -1204,13 +1214,10 @@ export class TeamCoordinator {
         'tools_not_configured',
         'Las imágenes no están configuradas en esta oficina.',
       );
-    if (
-      ids.length &&
-      !['codex-app-server', 'antigravity-cli'].includes(conversationExecutor.engine ?? '')
-    )
+    if (ids.length && !usesOfficeTools(conversationExecutor.engine))
       throw new ExecutionBlocked(
         'image_engine_unavailable',
-        'Este motor no admite adjuntos visuales. Selecciona Codex App Server.',
+        'Este motor no admite adjuntos visuales. Selecciona Codex App Server, Claude o Antigravity.',
       );
     const task = this.sendConversation(
       id,
@@ -1223,10 +1230,7 @@ export class TeamCoordinator {
     // Select the model for the actual role, rather than applying the coding
     // evidence gate to an informational Chief objective before changing its role.
     if (officeMode) this.task(task.id).role = 'chief';
-    if (
-      this.services &&
-      ['codex-app-server', 'antigravity-cli'].includes(conversationExecutor.engine ?? '')
-    ) {
+    if (this.services && usesOfficeTools(conversationExecutor.engine)) {
       const history = library.conversation(id).messages.slice(-8).reverse();
       const referenceIds = [
         ...new Set(
@@ -2077,7 +2081,9 @@ export class TeamCoordinator {
             message:
               provider === 'antigravity'
                 ? 'Cuota Google incluida comprobada; créditos adicionales desactivados. Las herramientas pasan por la oficina.'
-                : 'Suscripción verificada. Se volverá a comprobar antes de ejecutar.',
+                : provider === 'claude'
+                  ? 'Suscripción y cuota incluida comprobadas; consumo adicional desactivado. Las herramientas pasan por la oficina.'
+                  : 'Suscripción verificada. Se volverá a comprobar antes de ejecutar.',
             models: evidence.models,
             ...(evidence.inspection ? { inspection: evidence.inspection } : {}),
           };
@@ -3402,12 +3408,8 @@ export class TeamCoordinator {
       this.persist();
       // Consent is for one dispatch. Retries, recovery and new messages must be confirmed again.
       this.chatConsents.delete(task.id);
-      if (
-        this.services &&
-        ['codex-app-server', 'antigravity-cli'].includes(this.executor(provider).engine ?? '')
-      ) {
-        const toolExecutor =
-          provider === 'antigravity' ? this.executors.codex : this.executor(provider);
+      if (this.services && usesOfficeTools(this.executor(provider).engine)) {
+        const toolExecutor = provider === 'codex' ? this.executor(provider) : this.executors.codex;
         if (!task.officeParentId) await this.services.prepareSelf(task, controller.signal);
         if (task.selfWorkspaceReceipt)
           await this.checksFor(task.project)?.authorizeSelfWorkspace?.(task.selfWorkspaceReceipt);
@@ -4164,9 +4166,11 @@ export class TeamCoordinator {
       const plannerGuide =
         catalog && this.settings.defaultProvider === 'antigravity'
           ? `Catálogo actual de Antigravity con cuota incluida comprobada: ${JSON.stringify(catalog.models)}. Puedes proponer choice:{provider:"antigravity",model,effort:"default"}, assessment y context por tarea. No cambies de proveedor ni inventes pruebas o cobertura. La asignación es provisional; no acredita eficiencia medida.\n`
-          : catalog
-            ? `Catálogo actual permitido (revalidado al ejecutar): ${JSON.stringify(catalog.models.filter((m) => ['gpt-6-luna', 'gpt-6.1-sol'].includes(m.id)))}. Puedes proponer choice:{provider:"codex",model,effort}, assessment:{scope,risk,uncertainty,modules,tests}, context:{objective,files,decisions,acceptance,checks} y reviewMode:"focused"|"deep" por tarea. No inventes cobertura ni comandos. Luna para código no se promociona sin evidencia. Usa Sol low para trabajo acotado y medium/high para riesgo justificado. La revisión recibe diff y pruebas, en sesión independiente. Una tarea clara puede resolverse con un solo Programador y aceptación local acreditada. No declares reservas ni permisos.\n`
-            : '';
+          : catalog && this.settings.defaultProvider === 'claude'
+            ? `Catálogo actual de Claude con cuota incluida comprobada: ${JSON.stringify(catalog.models.filter((m) => CLAUDE_AUTOMATIC_MODEL.test(m.id)))}. Puedes proponer choice:{provider:"claude",model,effort:"low"|"medium"|"high"}, assessment y context por tarea. Usa Sonnet para lecturas y trabajo sencillo, y Opus para código o riesgo. No cambies de proveedor ni inventes pruebas o cobertura. La asignación es provisional; no acredita eficiencia medida.\n`
+            : catalog
+              ? `Catálogo actual permitido (revalidado al ejecutar): ${JSON.stringify(catalog.models.filter((m) => ['gpt-6-luna', 'gpt-6.1-sol'].includes(m.id)))}. Puedes proponer choice:{provider:"codex",model,effort}, assessment:{scope,risk,uncertainty,modules,tests}, context:{objective,files,decisions,acceptance,checks} y reviewMode:"focused"|"deep" por tarea. No inventes cobertura ni comandos. Luna para código no se promociona sin evidencia. Usa Sol low para trabajo acotado y medium/high para riesgo justificado. La revisión recibe diff y pruebas, en sesión independiente. Una tarea clara puede resolverse con un solo Programador y aceptación local acreditada. No declares reservas ni permisos.\n`
+              : '';
       const decompositionGuide =
         this.settings.experimentalParallelWriters &&
         local &&

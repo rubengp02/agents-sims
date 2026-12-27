@@ -103,11 +103,13 @@ declare global {
  *   let a regression slip past a snapshot-based check.
  * - playedSounds: populated separately by notificationSound.ts (same namespace,
  *   different owner).
- * - selectAgent(id): sets officeState.selectedAgentId directly, the same state
- *   a canvas click produces. Lets e2e reveal an agent's "Close agent" (×)
- *   button deterministically instead of pixel-hunting the sprite on the canvas
- *   (see closeAgentFromOverlay in e2e/helpers/office.ts). ToolOverlay reads
- *   selectedAgentId every rAF, so the × button surfaces on the next frame.
+ * - selectAgent(id): sets selectedAgentId and cameraFollowId, the same state a
+ *   canvas click produces. Following matters: a seat can lie outside a small
+ *   panel, and only the camera brings its overlay into reach. Lets e2e reveal
+ *   an agent's "Close agent" (×) button deterministically instead of
+ *   pixel-hunting the sprite on the canvas (see closeAgentFromOverlay in
+ *   e2e/helpers/office.ts). ToolOverlay reads selectedAgentId every rAF, so the
+ *   × button surfaces on the next frame.
  */
 export function installTestHooks(officeStateRef: { current: OfficeState | null }): void {
   if (typeof window === 'undefined') return;
@@ -134,7 +136,9 @@ export function installTestHooks(officeStateRef: { current: OfficeState | null }
 
   hooks.selectAgent = (id) => {
     const os = officeStateRef.current;
-    if (os) os.selectedAgentId = id;
+    if (!os) return;
+    os.selectedAgentId = id;
+    os.cameraFollowId = id;
   };
 
   // Point-in-time snapshot of every live pet. Pets render only on the canvas

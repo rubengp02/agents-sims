@@ -51,9 +51,10 @@
   ante efectos inciertos conserva el trabajo y pausa. Un 429 genérico no confirma
   saturación. Los presupuestos manuales y los benchmarks con modelo fijado no
   cambian de modelo automáticamente. Reiniciar o abrir el historial no reanuda nada.
-- Claude permanece opcional y desactivado inicialmente. Conserva su adaptador;
-  habilitarlo no permite eludir sus comprobaciones oficiales ni su bloqueo actual
-  de inferencia por falta de verificación del consumo adicional.
+- Claude es opcional y está desactivado inicialmente. Usa Claude Code oficial con una
+  suscripción Pro, Max, Ultra o Team (Team autorizado por el usuario). Antes de enviar cada encargo, el mismo proceso debe comunicar
+  la cuota incluida y que el consumo adicional está desactivado (`is_enabled: false`);
+  si el dato falta o cambia de formato, bloquea. No añadas ajustes para eludirlo.
 - Antigravity utiliza su CLI oficial con cuota incluida y créditos adicionales desactivados,
   verificados antes de cada intento y en su carpeta privada. Conserva su guardián MCP,
   los permisos por empleado y las aprobaciones externas. Solo las versiones acreditadas
@@ -67,6 +68,11 @@
   experimentales: requieren `experimentalParallelWriters: true` explícito, AO y
   todos los controles existentes. Ni el Jefe ni una estimación favorable los
   activan automáticamente. No hagas nuevos pilotos reales sin autorización.
+- El chat encarga el trabajo a un solo agente salvo que el usuario marque el equipo.
+  Los escritores paralelos, Agent Orchestrator y Antigravity están congelados: conserva su
+  código y corrige errores, sin ampliarlos salvo encargo expreso.
+- Responder permisos de Claude Code desde la oficina es opcional y está desactivado al
+  empezar. Solo un clic decide; cualquier otro final devuelve la pregunta a Claude.
 
 ## Mapa y contexto
 

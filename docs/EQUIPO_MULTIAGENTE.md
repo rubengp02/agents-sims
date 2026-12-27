@@ -212,31 +212,15 @@ Node y otras herramientas locales. No se desactiva el sandbox ni se omiten regla
 administradas. El catálogo de skills tiene un presupuesto de contexto de 1.000
 tokens; no es un tope del contexto completo ni una garantía de ahorro medido.
 
-## Claude: preparado y bloqueado
+## Claude: opcional
 
-Claude está desactivado inicialmente. El interruptor habilita su **comprobación**,
-sin instalar herramientas ni iniciar sesión en tu nombre.
+Claude está desactivado inicialmente. Al habilitarlo puede ser el proveedor del equipo
+o de una tarea concreta. La oficina comprueba suscripción, cuota incluida y consumo
+adicional desactivado con Claude Code oficial antes de enviar cada encargo, sin abrir
+credenciales. Consulta [activación, comprobaciones y límites](CLAUDE.md).
 
-El adaptador consulta únicamente `claude auth status` mediante un ejecutable
-nativo oficial local, con entorno limitado. No abre archivos de credenciales,
-no copia tokens y no conecta directamente con endpoints de proveedores.
-
-La autenticación personal y el plan no prueban que los créditos de uso adicionales
-estén apagados. No se ha encontrado una superficie oficial documentada que lo
-demuestre antes de inferencia. Por tanto, **las ejecuciones reales de Claude
-permanecen bloqueadas**, incluso si el interruptor se activa y aparece una sesión
-personal. Tampoco se supone que un campo no documentado sea prueba suficiente.
-
-El constructor de argumentos Claude está preparado y probado sin inferencia; no
-se ha ejecutado contra una suscripción real. La cola común para dos proveedores se
-ha probado con adaptadores simulados. Esto no equivale a una prueba conjunta real
-de Claude y Codex.
-
-Referencias oficiales:
-
-- [CLI y autenticación de Claude](https://code.claude.com/docs/en/cli-reference).
-- [Prioridad de credenciales](https://code.claude.com/docs/en/authentication#authentication-precedence).
-- [Créditos de uso adicionales](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans).
+La cola común para dos proveedores se ha probado con adaptadores simulados. Esto no
+equivale a una prueba conjunta real de Claude y Codex.
 
 ## Pausa, cierre y almacenamiento
 

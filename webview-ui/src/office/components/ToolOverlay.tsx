@@ -19,6 +19,7 @@ import {
   TOOL_OVERLAY_VERTICAL_OFFSET,
 } from '../../constants.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
+import { activityText as translateActivity, t } from '../../i18n.js';
 import { transport } from '../../transport/index.js';
 import type { OfficeState } from '../engine/officeState.js';
 import type { ToolActivity } from '../types.js';
@@ -33,6 +34,7 @@ const WAITING_INPUT_ACTIVITY_TEXT = 'Waiting for input';
 
 interface ToolOverlayProps {
   employees?: OfficePresence[];
+  sessions?: OfficePresence[];
   presenceError?: string;
   onOpenConversation?: () => void;
   officeState: OfficeState;
@@ -88,6 +90,7 @@ function getFuelColor(ratio: number): string {
 
 export function ToolOverlay({
   employees,
+  sessions,
   presenceError,
   onOpenConversation,
   officeState,
@@ -113,6 +116,17 @@ export function ToolOverlay({
       if (ch?.bubbleType) officeState.dismissBubble(employee.id);
     }
   }, [connected, employees, officeState, presenceError]);
+  useEffect(() => {
+    // The server knows whether an adopted session is really working; a new
+    // character always starts active. Sync both ways so it never types while idle.
+    for (const session of sessions ?? []) {
+      const ch = officeState.characters.get(session.id);
+      if (!ch) continue;
+      const active = connected && !presenceError && session.signal?.active === true;
+      if (ch.isActive !== active) officeState.setAgentActive(session.id, active);
+      if (ch.bubbleType) officeState.dismissBubble(session.id);
+    }
+  }, [connected, sessions, officeState, presenceError]);
   useEffect(() => {
     let rafId = 0;
     const tick = () => {
@@ -150,7 +164,10 @@ export function ToolOverlay({
         const isSelected = selectedId === id;
         const isHovered = hoveredId === id;
         const isSub = ch.isSubagent;
-        const employee = employees?.find((employee) => employee.id === id);
+        const session = sessions?.find((session) => session.id === id);
+        const employee = session ?? employees?.find((employee) => employee.id === id);
+        // Until the next presence update says whose character this is, claim nothing.
+        if (employees && !employee && !isSub) return null;
 
         // Only show for hovered or selected agents (unless always-show is on)
         if (!employee?.signal && !alwaysShowOverlay && !isSelected && !isHovered) return null;
@@ -175,8 +192,9 @@ export function ToolOverlay({
               className="absolute -translate-x-1/2"
               style={{
                 left: Math.max(75, Math.min(rect.width - 75, screenX)),
-                top: Math.max(40, screenY - 38),
-                zIndex: 41,
+                // Compact labels are shorter, so they sit closer to their character.
+                top: Math.max(40, screenY - (session && !isSelected && !isHovered ? 20 : 38)),
+                zIndex: isSelected || isHovered ? 42 : 41,
               }}
               data-testid="agent-overlay"
               data-agent-id={id}
@@ -184,6 +202,13 @@ export function ToolOverlay({
               <EmployeeSignal
                 employee={employee}
                 disconnected={!!presenceError || !connected}
+                observed={!!session}
+                expanded={isSelected || isHovered}
+                detail={
+                  session?.signal?.active && (isSelected || isHovered) && agentTools[id]?.length
+                    ? translateActivity(getActivityText(id, agentTools, ch.isActive, null, false))
+                    : undefined
+                }
                 onOpenConversation={onOpenConversation}
               />
             </div>
@@ -304,7 +329,7 @@ export function ToolOverlay({
                     fontStyle: isSub ? 'italic' : undefined,
                   }}
                 >
-                  {activityText}
+                  {translateActivity(activityText)}
                 </span>
                 {ch.folderName && (
                   <span className="text-2xs leading-none overflow-hidden text-ellipsis block">
@@ -320,7 +345,7 @@ export function ToolOverlay({
                     e.stopPropagation();
                     onCloseAgent(id);
                   }}
-                  title="Close agent"
+                  title={t('Close agent')}
                   className="ml-2 shrink-0 leading-none"
                 >
                   ×
