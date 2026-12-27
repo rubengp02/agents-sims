@@ -51,7 +51,7 @@ test.describe('Standalone / UI', () => {
     await standalone.drainMessages();
 
     // Observation must not grant the office control over a personal session.
-    await expect(panel.getByRole('button')).toHaveCount(1);
+    await expect(panel.getByRole('listitem').getByRole('button')).toHaveCount(0);
     await sendHookEvent(standalone.hookServerConfig, sessionEndExit(sessionId));
     await expect(panel.getByText('No hay otras sesiones detectadas.')).toBeVisible();
 
@@ -101,9 +101,9 @@ test.describe('Standalone / UI', () => {
     await standalone.drainMessages();
 
     await modal
-      .locator('input[placeholder="Absolute asset directory path"]')
+      .locator('input[placeholder="Ruta completa de la carpeta de recursos"]')
       .fill(standalone.workspaceDir);
-    await modal.locator('button', { hasText: 'Add' }).click();
+    await modal.locator('button', { hasText: 'Añadir' }).click();
 
     // getByTitle matches the title attribute literally; a raw CSS
     // [title="..."] selector would mis-parse the backslashes in a Windows path
@@ -132,7 +132,7 @@ test.describe('Standalone / UI', () => {
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      modal.locator('button', { hasText: 'Export Layout' }).click(),
+      modal.locator('button', { hasText: 'Exportar diseño' }).click(),
     ]);
 
     expect(download.suggestedFilename()).toBe('pixel-agents-layout.json');
@@ -183,19 +183,19 @@ test.describe('Standalone / UI', () => {
     // convention): give the runtime a chance to render the indicator wrongly
     // before checking absence.
     await page.waitForTimeout(500);
-    await expect(page.getByText(/Reconnecting|Disconnected/)).toHaveCount(0);
+    await expect(page.getByText(/Reconectando|Sin conexión/)).toHaveCount(0);
 
     // Fallback for assumption A1: `page.context().setOffline(true)` does not
     // reliably close an already-open WebSocket on this Chromium build (verified
     // empirically — the indicator never appeared). Stopping the real host
     // process closes the socket from the server side instead.
     await standalone.stopHost();
-    await expect(page.getByText(/Reconnecting|Disconnected/)).toBeVisible({
+    await expect(page.getByText(/Reconectando|Sin conexión/)).toBeVisible({
       timeout: CONNECTION_STATE_TIMEOUT_MS,
     });
 
     await standalone.startHost();
-    await expect(page.getByText(/Reconnecting|Disconnected/)).toHaveCount(0, {
+    await expect(page.getByText(/Reconectando|Sin conexión/)).toHaveCount(0, {
       timeout: CONNECTION_STATE_TIMEOUT_MS,
     });
   });

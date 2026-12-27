@@ -425,7 +425,7 @@ export async function clickAddAgent(frame: Frame): Promise<void> {
 }
 
 async function setCheckbox(modal: Locator, label: string, checked: boolean): Promise<void> {
-  const button = modal.locator('button', { hasText: label });
+  const button = modal.locator('button', { hasText: settingLabel(label) });
   await expect(button).toBeVisible({ timeout: WEBVIEW_TIMEOUT_MS });
 
   const indicator = button.locator('span').last();
@@ -433,6 +433,19 @@ async function setCheckbox(modal: Locator, label: string, checked: boolean): Pro
   if (isChecked !== checked) {
     await button.click();
   }
+}
+
+/** The local office is in Spanish and the VS Code panel in English. */
+const SPANISH_SETTINGS: Record<string, string> = {
+  'Watch All Sessions': 'Ver todas las sesiones',
+  'Instant Detection (Hooks)': 'Detección instantánea (hooks)',
+  'Always Show Labels': 'Mostrar siempre las etiquetas',
+  'Debug View': 'Vista de diagnóstico',
+};
+
+function settingLabel(label: string): RegExp {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp([label, SPANISH_SETTINGS[label] ?? label].map(escape).join('|'));
 }
 
 export async function openSettingsModal(frame: WebviewSurface): Promise<Locator> {
@@ -444,13 +457,13 @@ export async function openSettingsModal(frame: WebviewSurface): Promise<Locator>
     await conversations.getByRole('button', { name: 'Ver oficina', exact: true }).click();
     await expect(conversations).toBeHidden({ timeout: WEBVIEW_TIMEOUT_MS });
   }
-  const settingsButton = frame.locator('button', { hasText: 'Settings' });
+  const settingsButton = frame.locator('button', { hasText: /^(Settings|Ajustes)$/ });
   await expect(settingsButton).toBeVisible({ timeout: WEBVIEW_TIMEOUT_MS });
   await settingsButton.click();
 
   const settingsModal = frame
     .locator('div.fixed')
-    .filter({ has: frame.getByText('Settings', { exact: true }) });
+    .filter({ has: frame.getByText(/^(Settings|Ajustes)$/) });
   await expect(settingsModal).toBeVisible({ timeout: WEBVIEW_TIMEOUT_MS });
   return settingsModal;
 }
@@ -468,7 +481,7 @@ async function closeSettingsModal(settingsModal: Locator): Promise<void> {
  */
 export async function getSettingChecked(frame: WebviewSurface, label: string): Promise<boolean> {
   const settingsModal = await openSettingsModal(frame);
-  const button = settingsModal.locator('button', { hasText: label });
+  const button = settingsModal.locator('button', { hasText: settingLabel(label) });
   await expect(button).toBeVisible({ timeout: WEBVIEW_TIMEOUT_MS });
   const indicator = button.locator('span').last();
   const checked = ((await indicator.textContent()) ?? '').trim().toLowerCase() === 'x';

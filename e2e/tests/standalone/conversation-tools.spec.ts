@@ -1,8 +1,11 @@
-import { expect, type Locator, test } from '@playwright/test';
 import { type ChildProcess, fork } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+import { expect, type Locator, test } from '@playwright/test';
+
+import { openConversations } from '../../helpers/standalone';
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAE0lEQVQImWP4z8DwnwGM/zMwAAAf7gP9qS/A4gAAAABJRU5ErkJggg==',
@@ -86,6 +89,7 @@ test('images persist in draft and history, reach the executor, and tools remain 
     });
     expect(created.ok()).toBe(true);
     await page.goto(server.url);
+    await openConversations(page);
     let panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole('log')).toContainText('¿En qué trabajamos?');
@@ -178,6 +182,7 @@ test('images persist in draft and history, reach the executor, and tools remain 
     await stop(server.child);
     server = await start(root);
     await page.goto(server.url);
+    await openConversations(page);
     panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
     await expect(panel.getByRole('log').getByRole('img', { name: 'captura.png' })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -352,6 +357,7 @@ test('clean conversation keeps composer visible and persists queued edits before
       ).ok(),
     ).toBe(true);
     await page.goto(server.url);
+    await openConversations(page);
     const panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
     await showOptions(panel);
     await panel.getByLabel('El Jefe coordina al equipo hasta completar el objetivo').uncheck();

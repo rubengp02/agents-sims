@@ -1,8 +1,11 @@
-import { expect, type Locator, test } from '@playwright/test';
 import { type ChildProcess, fork } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+import { expect, type Locator, test } from '@playwright/test';
+
+import { openConversations } from '../../helpers/standalone';
 
 async function showOptions(panel: Locator) {
   if (
@@ -78,6 +81,7 @@ test('chat prepares, confirms and executes one message, persists history and sco
     expect(missingApi.status()).toBe(404);
     expect((await missingApi.json()).code).toBe('api_not_found');
     await page.goto(server.url);
+    await openConversations(page);
     let panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
     await expect(panel).toBeVisible();
     await showOptions(panel);
@@ -202,6 +206,7 @@ test('chat prepares, confirms and executes one message, persists history and sco
     await stop(server.child);
     server = await start(root);
     await page.goto(server.url);
+    await openConversations(page);
     panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
     await showOptions(panel);
     await panel.getByLabel('El Jefe coordina al equipo hasta completar el objetivo').uncheck();
@@ -432,6 +437,7 @@ test('chat prepares, confirms and executes one message, persists history and sco
     await stop(server.child);
     server = await start(root);
     await page.goto(server.url);
+    await openConversations(page);
     panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
     await expect(panel.getByRole('log')).toContainText('Objetivo de oficina revisado y terminado');
     await panel
@@ -466,6 +472,7 @@ test('chat prepares, confirms and executes one message, persists history and sco
     await stop(server.child);
     server = await start(root);
     await page.goto(server.url);
+    await openConversations(page);
     panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
     await expect(panel.getByRole('log')).toContainText('Trabaja directamente sin confirmaciones');
     await showOptions(panel);
@@ -473,6 +480,10 @@ test('chat prepares, confirms and executes one message, persists history and sco
       panel.getByText('Permiso permanente para trabajar en este proyecto'),
     ).toBeAttached();
     expect(Number(readFileSync(path.join(root, 'runs.txt'), 'utf8'))).toBe(beforeOffice + 6);
+    // The team is a choice now: a reload starts again with a single agent.
+    const team = panel.getByLabel('El Jefe coordina al equipo hasta completar el objetivo');
+    await expect(team).not.toBeChecked();
+    await team.check();
     await panel.getByLabel('Mensaje', { exact: true }).fill('Fallo de prueba sin recibo');
     await panel.getByRole('button', { name: 'Enviar', exact: true }).click();
     await expect(panel.getByRole('region', { name: 'Estado del encargo' })).toContainText(

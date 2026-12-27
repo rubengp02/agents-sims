@@ -180,7 +180,7 @@ async function drainRecordedMessages(page: Page): Promise<RecordedServerMessage[
 
 async function openStandalonePage(page: Page, hostUrl: string): Promise<void> {
   await page.goto(`${hostUrl}/`);
-  await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Ajustes' })).toBeVisible({ timeout: 30_000 });
 }
 
 export async function launchStandalone(
@@ -253,4 +253,16 @@ export async function launchStandalone(
     if (ownsWorkspace) fs.rmSync(workspaceDir, { recursive: true, force: true });
     throw error;
   }
+}
+
+/** The office opens the chat by itself only when a conversation has something to read. */
+export async function openConversations(page: Page): Promise<void> {
+  const panel = page.getByRole('dialog', { name: 'Conversaciones', exact: true });
+  const button = page.getByRole('button', { name: 'Conversaciones', exact: true });
+  await expect(panel.or(button).first()).toBeVisible();
+  // It may still open by itself between both checks.
+  await expect(async () => {
+    if (!(await panel.isVisible())) await button.click({ timeout: 1000 });
+    await expect(panel).toBeVisible({ timeout: 1000 });
+  }).toPass();
 }
