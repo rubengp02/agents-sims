@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { t } from '../i18n.js';
 import { isSoundEnabled, setSoundEnabled } from '../notificationSound.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
@@ -59,7 +60,7 @@ export function SettingsModal({
   const [assetDirDraft, setAssetDirDraft] = useState('');
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Settings">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('Settings')}>
       {/* Open Sessions Folder opens an OS file manager — impossible in the browser. */}
       {!isBrowserRuntime && (
         <MenuItem
@@ -68,7 +69,7 @@ export function SettingsModal({
             onClose();
           }}
         >
-          Open Sessions Folder
+          {t('Open Sessions Folder')}
         </MenuItem>
       )}
       <MenuItem
@@ -81,7 +82,7 @@ export function SettingsModal({
           onClose();
         }}
       >
-        Export Layout
+        {t('Export Layout')}
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -94,7 +95,7 @@ export function SettingsModal({
           }
         }}
       >
-        Import Layout
+        {t('Import Layout')}
       </MenuItem>
       {isBrowserRuntime && (
         <input
@@ -119,7 +120,7 @@ export function SettingsModal({
           <input
             type="text"
             value={assetDirDraft}
-            placeholder="Absolute asset directory path"
+            placeholder={t('Absolute asset directory path')}
             onChange={(e) => setAssetDirDraft(e.target.value)}
             className="flex-1 min-w-0 text-xs py-2 px-4 bg-bg border-2 border-border rounded-none text-text"
           />
@@ -134,7 +135,7 @@ export function SettingsModal({
             }}
             className="shrink-0"
           >
-            Add
+            {t('Add')}
           </Button>
         </div>
       ) : (
@@ -144,7 +145,7 @@ export function SettingsModal({
             onClose();
           }}
         >
-          Add Asset Directory
+          {t('Add Asset Directory')}
         </MenuItem>
       )}
       {externalAssetDirectories.map((dir) => (
@@ -166,7 +167,7 @@ export function SettingsModal({
         </div>
       ))}
       <Checkbox
-        label="Sound Notifications"
+        label={t('Sound Notifications')}
         checked={soundLocal}
         onChange={() => {
           const newVal = !isSoundEnabled();
@@ -176,17 +177,17 @@ export function SettingsModal({
         }}
       />
       <Checkbox
-        label="Watch All Sessions"
+        label={t('Watch All Sessions')}
         checked={watchAllSessions}
         onChange={onToggleWatchAllSessions}
       />
       <Checkbox
-        label="Instant Detection (Hooks)"
+        label={t('Instant Detection (Hooks)')}
         checked={hooksEnabled}
         onChange={onToggleHooksEnabled}
       />
       <Checkbox
-        label="Always Show Labels"
+        label={t('Always Show Labels')}
         checked={alwaysShowOverlay}
         onChange={onToggleAlwaysShowOverlay}
       />
@@ -200,9 +201,9 @@ export function SettingsModal({
         />
       )}
       {showAreasAvailable && (
-        <Checkbox label="Show Areas" checked={showAreas} onChange={onToggleShowAreas} />
+        <Checkbox label={t('Show Areas')} checked={showAreas} onChange={onToggleShowAreas} />
       )}
-      <Checkbox label="Debug View" checked={isDebugMode} onChange={onToggleDebugMode} />
+      <Checkbox label={t('Debug View')} checked={isDebugMode} onChange={onToggleDebugMode} />
     </Modal>
   );
 }

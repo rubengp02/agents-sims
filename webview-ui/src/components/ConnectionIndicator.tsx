@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { t } from '../i18n.js';
 import { transport } from '../transport/index.js';
 import type { TransportState } from '../transport/types.js';
 
@@ -26,7 +27,7 @@ export function ConnectionIndicator() {
 
   if (state === 'connected') return null;
 
-  const label = STATE_LABELS[state] ?? 'Disconnected';
+  const label = t(STATE_LABELS[state] ?? 'Disconnected');
   const dotClass = state === 'connecting' ? 'bg-status-permission' : 'bg-status-error';
 
   return (

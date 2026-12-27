@@ -3,6 +3,7 @@ import './employeeSignal.css';
 import { useState } from 'react';
 
 import type { OfficePresence } from '../../../../core/src/officePresence.js';
+import { officePost } from '../../officeApi.js';
 
 export function EmployeeSignal({
   employee,
@@ -31,16 +32,7 @@ export function EmployeeSignal({
     setOpening(true);
     setError('');
     try {
-      const state = await fetch('/api/team', { cache: 'no-store' });
-      if (!state.ok) throw new Error();
-      const { controlToken } = await state.json();
-      if (typeof controlToken !== 'string') throw new Error();
-      const response = await fetch('/api/team/conversations/select', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Office-Control': controlToken },
-        body: JSON.stringify({ id: signal.conversationId }),
-      });
-      if (!response.ok) throw new Error();
+      await officePost('/api/team/conversations/select', { id: signal.conversationId });
       onOpenConversation();
     } catch {
       setError('No se pudo abrir la conversación.');

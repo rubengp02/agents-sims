@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { toMajorMinor } from './changelogData.js';
+import { AttentionPanel } from './components/AttentionPanel.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
@@ -14,10 +15,12 @@ import { Tooltip } from './components/Tooltip.js';
 import { Modal } from './components/ui/Modal.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
 import { ZoomControls } from './components/ZoomControls.js';
+import { useAttention } from './hooks/useAttention.js';
 import { useEditorActions } from './hooks/useEditorActions.js';
 import { useEditorKeyboard } from './hooks/useEditorKeyboard.js';
 import { useExtensionMessages } from './hooks/useExtensionMessages.js';
 import { useOfficePresence } from './hooks/useOfficePresence.js';
+import { t } from './i18n.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
 import { ToolOverlay } from './office/components/ToolOverlay.js';
 import { EditorState } from './office/editor/editorState.js';
@@ -50,6 +53,9 @@ function getOfficeState(): OfficeState {
 
 function App() {
   const { presence, error: presenceError } = useOfficePresence();
+  const [isAttentionOpen, setIsAttentionOpen] = useState(false);
+  const openAttention = useCallback(() => setIsAttentionOpen(true), []);
+  const attention = useAttention(presence, openAttention);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   // Browser runtime (dev or static dist): dispatch mock messages after the
   // useExtensionMessages listener has been registered.
@@ -111,7 +117,10 @@ function App() {
     void fetch('/api/team', { signal: abort.signal, cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((state) => {
-        if (state?.library && !abort.signal.aborted) setIsTeamOpen(true);
+        // An empty chat would only hide the office. Open it when there is something to read.
+        const pending = state?.library?.selected;
+        if (!abort.signal.aborted && (pending?.messages?.length || pending?.draft))
+          setIsTeamOpen(true);
       })
       .catch(() => {});
     return () => abort.abort();
@@ -267,7 +276,7 @@ function App() {
       // bypassing the layoutLoaded message whose dirty guard would skip it.
       if (
         isEditDirty() &&
-        !window.confirm('Replace the current layout? Unsaved edits will be lost.')
+        !window.confirm(t('Replace the current layout? Unsaved edits will be lost.'))
       ) {
         return;
       }
@@ -282,7 +291,7 @@ function App() {
             !Array.isArray(imported.tiles) ||
             !Array.isArray(imported.furniture)
           ) {
-            window.alert('Invalid layout file.');
+            window.alert(t('Invalid layout file.'));
             return;
           }
           const migrated = migrateLayoutColors(imported as unknown as OfficeLayout);
@@ -294,7 +303,7 @@ function App() {
           });
           editor.markClean();
         } catch {
-          window.alert('Failed to read or parse layout file.');
+          window.alert(t('Failed to read or parse layout file.'));
         }
       };
       reader.readAsText(file);
@@ -325,7 +334,7 @@ function App() {
     })();
 
   if (!layoutReady) {
-    return <div className="w-full h-full flex items-center justify-center ">Loading...</div>;
+    return <div className="w-full h-full flex items-center justify-center ">{t('Loading...')}</div>;
   }
 
   return (
@@ -368,7 +377,7 @@ function App() {
               className="absolute left-1/2 -translate-x-1/2 z-11 bg-accent-bright text-white text-sm py-3 px-8 rounded-none border-2 border-accent shadow-pixel pointer-events-none whitespace-nowrap"
               style={{ top: editor.isDirty ? 64 : 8 }}
             >
-              Rotate (R)
+              {t('Rotate (R)')}
             </div>
           )}
 
@@ -460,7 +469,7 @@ function App() {
       {/* Hooks first-run tooltip */}
       {!hooksInfoShown && !hooksTooltipDismissed && (
         <Tooltip
-          title="Instant Detection Active"
+          title={t('Instant Detection Active')}
           position="top-right"
           onDismiss={() => {
             setHooksTooltipDismissed(true);
@@ -468,7 +477,7 @@ function App() {
           }}
         >
           <span className="text-sm text-text leading-none">
-            Your agents now respond in real-time.{' '}
+            {t('Your agents now respond in real-time.')}{' '}
             <span
               className="text-accent cursor-pointer underline"
               onClick={() => {
@@ -477,7 +486,7 @@ function App() {
                 transport.send({ type: 'setHooksInfoShown' });
               }}
             >
-              View more
+              {t('View more')}
             </span>
           </span>
         </Tooltip>
@@ -487,35 +496,40 @@ function App() {
       <Modal
         isOpen={isHooksInfoOpen}
         onClose={() => setIsHooksInfoOpen(false)}
-        title="Instant Detection is ON"
+        title={t('Instant Detection is ON')}
         zIndex={52}
       >
         <div className="text-base text-text px-10" style={{ lineHeight: 1.4 }}>
-          <p className="mb-8">Your Pixel Agents office now reacts in real-time:</p>
+          <p className="mb-8">{t('Your Pixel Agents office now reacts in real-time:')}</p>
           <ul className="mb-8 pl-18 list-disc m-0">
-            <li className="text-sm mb-2">Permission prompts appear instantly</li>
-            <li className="text-sm mb-2">Turn completions detected the moment they happen</li>
-            <li className="text-sm mb-2">Sound notifications play immediately</li>
+            <li className="text-sm mb-2">{t('Permission prompts appear instantly')}</li>
+            <li className="text-sm mb-2">
+              {t('Turn completions detected the moment they happen')}
+            </li>
+            <li className="text-sm mb-2">{t('Sound notifications play immediately')}</li>
           </ul>
           <p className="mb-12 text-text-muted">
-            This works through Claude Code Hooks, small event listeners that notify Pixel Agents
-            whenever something happens in your Claude sessions.
+            {t(
+              'This works through Claude Code Hooks, small event listeners that notify Pixel Agents whenever something happens in your Claude sessions.',
+            )}
           </p>
           <div className="text-center">
             <button
               onClick={() => setIsHooksInfoOpen(false)}
               className="py-4 px-20 text-lg bg-accent text-white border-2 border-accent rounded-none cursor-pointer shadow-pixel"
             >
-              Got it
+              {t('Got it')}
             </button>
           </div>
           <p className="mt-8 text-xs text-text-muted text-center">
-            To disable, go to Settings {'>'} Instant Detection
+            {t('To disable, go to Settings > Instant Detection')}
           </p>
         </div>
       </Modal>
 
       <BottomToolbar
+        onOpenAttention={presence ? openAttention : undefined}
+        attentionCount={attention.items.length}
         onOpenSessions={presence ? () => setSessionsOpen(true) : undefined}
         isEditMode={editor.isEditMode}
         onOpenClaude={editor.handleOpenClaude}
@@ -530,6 +544,17 @@ function App() {
         }
       />
 
+      {isAttentionOpen && (
+        <AttentionPanel
+          attention={attention}
+          approvalsEnabled={presence?.approvals?.enabled === true}
+          onOpenConversations={() => {
+            setIsAttentionOpen(false);
+            setIsTeamOpen(true);
+          }}
+          onClose={() => setIsAttentionOpen(false)}
+        />
+      )}
       {sessionsOpen && (
         <ObservedSessions
           presence={presence}

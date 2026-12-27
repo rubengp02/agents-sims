@@ -19,6 +19,7 @@ import {
   TOOL_OVERLAY_VERTICAL_OFFSET,
 } from '../../constants.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
+import { activityText as translateActivity, t } from '../../i18n.js';
 import { transport } from '../../transport/index.js';
 import type { OfficeState } from '../engine/officeState.js';
 import type { ToolActivity } from '../types.js';
@@ -205,7 +206,7 @@ export function ToolOverlay({
                 expanded={isSelected || isHovered}
                 detail={
                   session?.signal?.active && (isSelected || isHovered) && agentTools[id]?.length
-                    ? getActivityText(id, agentTools, ch.isActive, null, false)
+                    ? translateActivity(getActivityText(id, agentTools, ch.isActive, null, false))
                     : undefined
                 }
                 onOpenConversation={onOpenConversation}
@@ -328,7 +329,7 @@ export function ToolOverlay({
                     fontStyle: isSub ? 'italic' : undefined,
                   }}
                 >
-                  {activityText}
+                  {translateActivity(activityText)}
                 </span>
                 {ch.folderName && (
                   <span className="text-2xs leading-none overflow-hidden text-ellipsis block">
@@ -344,7 +345,7 @@ export function ToolOverlay({
                     e.stopPropagation();
                     onCloseAgent(id);
                   }}
-                  title="Close agent"
+                  title={t('Close agent')}
                   className="ml-2 shrink-0 leading-none"
                 >
                   ×

@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 
 import type { OfficePresenceSnapshot } from '../../../core/src/officePresence.js';
 import { isBrowserRuntime } from '../runtime.js';
+import { transport } from '../transport/index.js';
+
+const REFRESH_MS = 2000;
+const SETTLE_MS = 250;
 
 export function useOfficePresence() {
   const [presence, setPresence] = useState<OfficePresenceSnapshot | null>(null);
@@ -30,8 +34,17 @@ export function useOfficePresence() {
       }
     };
     void refresh();
-    const interval = setInterval(() => void refresh(), 2000);
+    const interval = setInterval(() => void refresh(), REFRESH_MS);
+    // Browsers slow timers down in background tabs, exactly when a notification matters.
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = transport.onMessage((message) => {
+      if (message.type !== 'agentToolPermission' && message.type !== 'agentStatus') return;
+      clearTimeout(soon);
+      soon = setTimeout(() => void refresh(), SETTLE_MS);
+    });
     return () => {
+      unsubscribe();
+      clearTimeout(soon);
       clearInterval(interval);
       controller.abort();
     };

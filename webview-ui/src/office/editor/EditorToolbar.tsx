@@ -14,6 +14,7 @@ import {
   PET_THUMB_SCALE_MARGIN,
   PET_THUMB_ZOOM,
 } from '../../constants.js';
+import { t } from '../../i18n.js';
 import { getColorizedSprite } from '../colorize.js';
 import { getColorizedFloorSprite, getFloorPatternCount, hasFloorSprites } from '../floorTiles.js';
 import type { FurnitureCategory, LoadedAssetData } from '../layout/furnitureCatalog.js';
@@ -239,51 +240,51 @@ export function EditorToolbar({
           variant={isFurnitureActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.FURNITURE_PLACE)}
-          title="Place furniture"
+          title={t('Place furniture')}
         >
-          Furniture
+          {t('Furniture')}
         </Button>
         <Button
           variant={isFloorActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.TILE_PAINT)}
-          title="Paint floor tiles"
+          title={t('Paint floor tiles')}
         >
-          Floor
+          {t('Floor')}
         </Button>
         <Button
           variant={isWallActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.WALL_PAINT)}
-          title="Paint walls (click to toggle)"
+          title={t('Paint walls (click to toggle)')}
         >
-          Walls
+          {t('Walls')}
         </Button>
         <Button
           variant={isPetsActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.PETS)}
-          title="Place pets"
+          title={t('Place pets')}
         >
-          Pets
+          {t('Pets')}
         </Button>
         {areasAvailable && (
           <Button
             variant={isAreasActive ? 'active' : 'default'}
             size="md"
             onClick={() => onToolChange(EditTool.AREA_PAINT)}
-            title="Define folder-bound areas — agents spawn in their folder's area"
+            title={t("Define folder-bound areas — agents spawn in their folder's area")}
           >
-            Areas
+            {t('Areas')}
           </Button>
         )}
         <Button
           variant={isEraseActive ? 'active' : 'default'}
           size="md"
           onClick={() => onToolChange(EditTool.ERASE)}
-          title="Erase tiles to void"
+          title={t('Erase tiles to void')}
         >
-          Erase
+          {t('Erase')}
         </Button>
       </div>
 
@@ -296,17 +297,17 @@ export function EditorToolbar({
               variant={activeTool === EditTool.EYEDROPPER ? 'active' : 'ghost'}
               size="sm"
               onClick={() => onToolChange(EditTool.EYEDROPPER)}
-              title="Pick floor pattern + color from existing tile"
+              title={t('Pick floor pattern + color from existing tile')}
             >
-              Pick
+              {t('Pick')}
             </Button>
             <Button
               variant={showColor ? 'active' : 'ghost'}
               size="sm"
               onClick={() => setShowColor((v) => !v)}
-              title="Adjust floor color"
+              title={t('Adjust floor color')}
             >
-              Color
+              {t('Color')}
             </Button>
           </div>
 
@@ -348,9 +349,9 @@ export function EditorToolbar({
               variant={showWallColor ? 'active' : 'default'}
               size="sm"
               onClick={() => setShowWallColor((v) => !v)}
-              title="Adjust wall color"
+              title={t('Adjust wall color')}
             >
-              Color
+              {t('Color')}
             </Button>
           </div>
 
@@ -437,7 +438,9 @@ export function EditorToolbar({
           {/* Fixed 4-per-row grid; no overflow clip, or the upward Add-folder dropdown is cut off. */}
           <div className="grid grid-cols-[repeat(4,130px)] gap-4">
             {areas.length === 0 ? (
-              <span className="text-xs text-text-muted italic">No areas yet — add one above</span>
+              <span className="text-xs text-text-muted italic">
+                {t('No areas yet — add one above')}
+              </span>
             ) : (
               areas.map((area) => (
                 <AreaCard
@@ -476,7 +479,7 @@ export function EditorToolbar({
                   }
                 }}
               >
-                {cat.label}
+                {t(cat.label)}
               </Button>
             ))}
             {carpetVariantCount > 0 && (
@@ -487,9 +490,9 @@ export function EditorToolbar({
                   setActiveCategory(CARPET_CATEGORY_ID);
                   onToolChange(EditTool.CARPET_PAINT);
                 }}
-                title="Paint carpets"
+                title={t('Paint carpets')}
               >
-                Carpet
+                {t('Carpet')}
               </Button>
             )}
             <div className="w-[1px] h-14 bg-white/15 mx-2 shrink-0" />
@@ -504,18 +507,18 @@ export function EditorToolbar({
                       : EditTool.CARPET_PICK,
                   )
                 }
-                title="Pick carpet variant + colors from existing tile (P)"
+                title={t('Pick carpet variant + colors from existing tile (P)')}
               >
-                Pick
+                {t('Pick')}
               </Button>
             ) : (
               <Button
                 variant={activeTool === EditTool.FURNITURE_PICK ? 'active' : 'ghost'}
                 size="sm"
                 onClick={() => onToolChange(EditTool.FURNITURE_PICK)}
-                title="Pick furniture type from placed item"
+                title={t('Pick furniture type from placed item')}
               >
-                Pick
+                {t('Pick')}
               </Button>
             )}
             {/* Color toggle — available across the whole Furniture tab. Carpet
@@ -538,7 +541,7 @@ export function EditorToolbar({
                   : 'Adjust color for new furniture'
               }
             >
-              Color
+              {t('Color')}
             </Button>
           </div>
 
@@ -645,18 +648,18 @@ export function EditorToolbar({
               variant={showFurnitureColor ? 'active' : 'default'}
               size="sm"
               onClick={() => setShowFurnitureColor((v) => !v)}
-              title="Adjust selected furniture color"
+              title={t('Adjust selected furniture color')}
             >
-              Color
+              {t('Color')}
             </Button>
             {selectedFurnitureColor && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => onSelectedFurnitureColorChange(null)}
-                title="Remove color (restore original)"
+                title={t('Remove color (restore original)')}
               >
-                Clear
+                {t('Clear')}
               </Button>
             )}
           </div>
@@ -691,11 +694,11 @@ function TileColorBox({
   return (
     <div className="flex flex-col gap-4 py-8 px-10 bg-bg-dark border-2 border-border rounded-none">
       <div className="flex items-center gap-8">
-        <span className="text-sm text-text-muted w-64 shrink-0">Color</span>
+        <span className="text-sm text-text-muted w-64 shrink-0">{t('Color')}</span>
         <VisualColorPicker value={value} onChange={onChange} />
       </div>
       <div className="flex items-center gap-8">
-        <span className="text-sm text-text-muted w-64 shrink-0">Contrast</span>
+        <span className="text-sm text-text-muted w-64 shrink-0">{t('Contrast')}</span>
         <input
           type="range"
           min={-100}
@@ -741,11 +744,11 @@ function AreaAddRow({
             handleSubmit();
           }
         }}
-        placeholder="Area name…"
+        placeholder={t('Area name…')}
         className="flex-1 text-sm py-2 px-6 bg-bg-dark border-2 border-border rounded-none text-text"
       />
-      <Button variant="default" size="sm" onClick={handleSubmit} title="Add a new Area">
-        Add Area
+      <Button variant="default" size="sm" onClick={handleSubmit} title={t('Add a new Area')}>
+        {t('Add Area')}
       </Button>
     </div>
   );
@@ -812,7 +815,7 @@ function AreaCard({
           onChange={(e) => onColorChange(e.target.value)}
           onClick={(e) => e.stopPropagation()}
           className="w-24 h-24 p-0 border-2 border-border bg-transparent cursor-pointer"
-          title="Area color"
+          title={t('Area color')}
         />
         {renaming ? (
           <input
@@ -851,7 +854,7 @@ function AreaCard({
             e?.stopPropagation();
             onRemove();
           }}
-          title="Remove area"
+          title={t('Remove area')}
         >
           x
         </Button>
@@ -859,7 +862,7 @@ function AreaCard({
 
       <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pixel-scrollbar">
         {mappedFolders.length === 0 ? (
-          <span className="text-xs text-text-muted italic">No folders mapped</span>
+          <span className="text-xs text-text-muted italic">{t('No folders mapped')}</span>
         ) : (
           mappedFolders.map((folder) => (
             <div key={folder} className="flex items-center gap-4 py-1 px-2">
@@ -876,7 +879,7 @@ function AreaCard({
                   e?.stopPropagation();
                   onAreaMappingChange(folder, area.label, 'remove');
                 }}
-                title="Unmap folder"
+                title={t('Unmap folder')}
               >
                 x
               </Button>

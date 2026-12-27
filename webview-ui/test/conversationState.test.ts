@@ -37,6 +37,9 @@ describe('recorded conversation states', () => {
     expect(
       executionState('paused', 'unknown-code', 'Motivo comunicado por el servidor').detail,
     ).toBe('Motivo comunicado por el servidor');
+    expect(executionState('failed', 'cli_failed', 'Alcance: unknown').detail).not.toContain(
+      'unknown',
+    );
     expect(executionState('completed').next).toContain('aprobación final');
     expect(executionState('running').title).toBe('Trabajo en curso');
   });

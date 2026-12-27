@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { toMajorMinor } from '../changelogData.ts';
 import { WHATS_NEW_AUTO_CLOSE_MS, WHATS_NEW_FADE_MS } from '../constants.ts';
+import { t } from '../i18n.js';
 import { Button } from './ui/Button.js';
 
 interface VersionIndicatorProps {
@@ -71,13 +72,13 @@ export function VersionIndicator({
         >
           <div className="flex justify-between items-center gap-10">
             <span className="text-lg text-accent-bright leading-none">
-              Updated to v{currentMajorMinor}!
+              {t('Updated to')} v{currentMajorMinor}
             </span>
             <Button variant="ghost" size="icon" onClick={handleDismiss} className="leading-none">
               x
             </Button>
           </div>
-          <span className="text-sm whitespace-nowrap">See what's new</span>
+          <span className="text-sm whitespace-nowrap">{t("See what's new")}</span>
         </div>
       )}
       {/* Hover tooltip — "See what's new" appears on label hover after notice is gone */}
