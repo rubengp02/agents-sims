@@ -897,9 +897,11 @@ function AreaCard({
             if (availableFolders.length === 0) return;
             setAddFolderOpen((v) => !v);
           }}
-          title={availableFolders.length === 0 ? 'All folders already mapped' : 'Map a folder…'}
+          title={
+            availableFolders.length === 0 ? t('All folders already mapped') : t('Map a folder…')
+          }
         >
-          Add folder…
+          {t('Add folder…')}
         </Button>
         <Dropdown isOpen={addFolderOpen}>
           {availableFolders.map((f) => (

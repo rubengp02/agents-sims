@@ -259,14 +259,14 @@ This section is auto-generated. Do not edit between the markers; CI fails on dri
 
 ### `@area:areas` (8 tests)
 
-- `e2e/claude/hooks-off/areas-multiroot.spec.ts:49` — painting an area labels tiles in the layout (Areas (multi-root))
-- `e2e/claude/hooks-off/areas-multiroot.spec.ts:77` — areas can be added and removed (Areas (multi-root))
-- `e2e/claude/hooks-off/areas-multiroot.spec.ts:110` — a folder can be mapped to an area and the mapping persists (Areas (multi-root))
-- `e2e/claude/hooks-off/areas-multiroot.spec.ts:169` — an agent for the MAPPED folder takes a seat inside its area (Areas (multi-root) › seat preference (alpha → Engineering))
-- `e2e/claude/hooks-off/areas-multiroot.spec.ts:200` — an agent for an UNMAPPED folder is not forced into the area (Areas (multi-root) › seat preference (alpha → Engineering))
+- `e2e/claude/hooks-off/areas-multiroot.spec.ts:50` — painting an area labels tiles in the layout (Areas (multi-root))
+- `e2e/claude/hooks-off/areas-multiroot.spec.ts:78` — areas can be added and removed (Areas (multi-root))
+- `e2e/claude/hooks-off/areas-multiroot.spec.ts:111` — a folder can be mapped to an area and the mapping persists (Areas (multi-root))
+- `e2e/claude/hooks-off/areas-multiroot.spec.ts:170` — an agent for the MAPPED folder takes a seat inside its area (Areas (multi-root) › seat preference (alpha → Engineering))
+- `e2e/claude/hooks-off/areas-multiroot.spec.ts:201` — an agent for an UNMAPPED folder is not forced into the area (Areas (multi-root) › seat preference (alpha → Engineering))
 - `e2e/claude/hooks-off/areas.spec.ts:39` — seeded areas + areaTiles load and showAreas is effective (Areas (single-folder) › seeded area data + show-areas state)
-- `e2e/claude/hooks-off/areas.spec.ts:71` — the Areas tool button is hidden without workspace folders (Areas (single-folder))
-- `e2e/claude/hooks-off/areas.spec.ts:90` — the Areas tool button is visible with a seeded areas layout (Areas (single-folder) › seeded areas layout (positive gate))
+- `e2e/claude/hooks-off/areas.spec.ts:75` — the Areas tool button is hidden without workspace folders (Areas (single-folder) › layout without areas (negative gate))
+- `e2e/claude/hooks-off/areas.spec.ts:95` — the Areas tool button is visible with a seeded areas layout (Areas (single-folder) › seeded areas layout (positive gate))
 
 ### `@area:carpet` (8 tests)
 

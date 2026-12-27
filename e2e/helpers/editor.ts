@@ -8,7 +8,7 @@
  * petClick, see webview-ui/src/testHooks.ts). Selectors are read from the live
  * EditorToolbar.tsx; prefer titles over text so they survive copy changes.
  */
-import type { Frame } from '@playwright/test';
+import type { Frame, Locator } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 /** The carpet/area observability surface installed under the isE2E guard. */
@@ -98,6 +98,16 @@ export async function selectAreaTool(frame: Frame): Promise<void> {
 export async function addArea(frame: Frame, name: string): Promise<void> {
   await frame.locator('input[placeholder="Area name…"]').fill(name);
   await frame.locator('button[title="Add a new Area"]').click();
+}
+
+/** One Area's card. The bundled layout ships its own zones, so cards are found by label. */
+export function areaCard(frame: Frame, label: string): Locator {
+  return frame
+    .locator('div')
+    .filter({ has: frame.locator(`span[title^="${label} —"]`) })
+    .filter({ has: frame.locator('button[title="Remove area"]') })
+    .filter({ hasText: 'Add folder…' })
+    .last();
 }
 
 /** Select an existing Area card (single click on its label bubbles to onSelect). */
