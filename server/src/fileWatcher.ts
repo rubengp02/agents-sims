@@ -27,6 +27,7 @@ import type * as vscode from 'vscode';
 
 const debug = process.env.PIXEL_AGENTS_DEBUG !== '0';
 
+import { normalizeProjectPath } from '../../core/src/normalizeProjectPath.js';
 import type { HookProvider } from '../../core/src/provider.js';
 import type { TeamProvider } from '../../core/src/teamProvider.js';
 import type { ITerminalAdapter } from '../../core/src/terminalAdapter.js';
@@ -41,6 +42,7 @@ import {
   GLOBAL_SCAN_ACTIVE_MAX_AGE_MS,
   GLOBAL_SCAN_ACTIVE_MIN_SIZE,
   PROJECT_SCAN_INTERVAL_MS,
+  SESSION_UUID_PATTERN,
   TRANSCRIPT_CWD_HEAD_BYTES,
 } from './constants.js';
 import { seedContextUsage } from './contextUsage.js';
@@ -1084,6 +1086,21 @@ export function adoptExternalSessionFromHook(
     if (dismissalTracker!.isDismissed(transcriptPath)) return;
     if (dismissalTracker!.isPermanentlyDismissed(transcriptPath)) return;
 
+    if (
+      followMovedTranscript(
+        transcriptPath,
+        agents,
+        fileWatchers,
+        pollingTimers,
+        waitingTimers,
+        permissionTimers,
+        persistAgents,
+      )
+    ) {
+      knownJsonlFiles.add(transcriptPath);
+      return;
+    }
+
     knownJsonlFiles.add(transcriptPath);
     const projectDir = path.dirname(transcriptPath);
     const folderName =
@@ -1461,6 +1478,21 @@ export function scanExternalDir(
       continue;
     }
 
+    if (
+      followMovedTranscript(
+        file,
+        agents,
+        fileWatchers,
+        pollingTimers,
+        waitingTimers,
+        permissionTimers,
+        persistAgents,
+      )
+    ) {
+      knownJsonlFiles.add(file);
+      continue;
+    }
+
     knownJsonlFiles.add(file);
     console.log(`[Pixel Agents] Watcher: detected external session ${path.basename(file)}`);
     adoptExternalSession(
@@ -1477,22 +1509,94 @@ export function scanExternalDir(
   }
 }
 
-/** Real folder name from the transcript's own `cwd`; the project dir hash loses separators. */
+/**
+ * Real folder name from the transcript's own `cwd`; the project dir hash loses separators.
+ * A moved project keeps its old path at the head and a session may `cd` elsewhere, so the
+ * `cwd` that matches the directory holding the transcript wins over the first one.
+ */
 export function folderNameFromTranscript(file: string): string | undefined {
   try {
     const fd = fs.openSync(file, 'r');
     try {
-      const buffer = Buffer.alloc(TRANSCRIPT_CWD_HEAD_BYTES);
-      const head = buffer.toString('utf8', 0, fs.readSync(fd, buffer, 0, buffer.length, 0));
-      const cwd = /"cwd":("(?:[^"\\]|\\.)*")/.exec(head)?.[1];
+      const size = fs.fstatSync(fd).size;
+      const read = (position: number) => {
+        const buffer = Buffer.alloc(Math.min(size, TRANSCRIPT_CWD_HEAD_BYTES));
+        return buffer.toString('utf8', 0, fs.readSync(fd, buffer, 0, buffer.length, position));
+      };
+      const text =
+        read(0) +
+        (size > TRANSCRIPT_CWD_HEAD_BYTES ? '\n' + read(size - TRANSCRIPT_CWD_HEAD_BYTES) : '');
+      const paths = [...text.matchAll(/"cwd":("(?:[^"\\]|\\.)*")/g)].map(
+        (match) => JSON.parse(match[1]) as string,
+      );
+      const directory = path.basename(path.dirname(file)).toLowerCase();
+      const cwd =
+        paths.find((value) => normalizeProjectPath(value).toLowerCase() === directory) ?? paths[0];
       // Either separator: the transcript records the path of the machine that wrote it.
-      return cwd ? (JSON.parse(cwd) as string).split(/[\\/]/).filter(Boolean).pop() : undefined;
+      return cwd?.split(/[\\/]/).filter(Boolean).pop();
     } finally {
       fs.closeSync(fd);
     }
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Moving a project folder makes Claude continue the same session in a transcript under the new
+ * project dir, leaving the old copy behind. Both are one session, hence one character: keep
+ * the agent and follow whichever transcript was written last. Returns true when `file` belongs
+ * to a session already in the office, so the caller must not adopt it again.
+ */
+export function followMovedTranscript(
+  file: string,
+  agents: AgentStateStore,
+  fileWatchers: Map<number, fs.FSWatcher>,
+  pollingTimers: Map<number, ReturnType<typeof setInterval>>,
+  waitingTimers: Map<number, ReturnType<typeof setTimeout>>,
+  permissionTimers: Map<number, ReturnType<typeof setTimeout>>,
+  persistAgents: () => void,
+): boolean {
+  const sessionId = path.basename(file, '.jsonl');
+  if (!SESSION_UUID_PATTERN.test(sessionId)) return false;
+  for (const [id, agent] of agents) {
+    // Teammates and terminal agents have their own reassignment paths.
+    if (!agent.isExternal || agent.leadAgentId !== undefined || agent.officeRole) continue;
+    if (agent.hooksOnly || path.basename(agent.jsonlFile, '.jsonl') !== sessionId) continue;
+    if (pathsMatch(agent.jsonlFile, file)) return true;
+    const modified = (target: string) => {
+      try {
+        return fs.statSync(target).mtimeMs;
+      } catch {
+        return 0;
+      }
+    };
+    if (modified(file) <= modified(agent.jsonlFile)) return true;
+
+    fileWatchers.get(id)?.close();
+    fileWatchers.delete(id);
+    const timer = pollingTimers.get(id);
+    if (timer) clearInterval(timer);
+    pollingTimers.delete(id);
+    agent.jsonlFile = file;
+    agent.projectDir = path.dirname(file);
+    if (agent.folderName) agent.folderName = folderNameFromTranscript(file) ?? agent.folderName;
+    agent.lineBuffer = '';
+    agent.fileOffset = fs.statSync(file).size;
+    persistAgents();
+    startFileWatching(
+      id,
+      file,
+      agents,
+      fileWatchers,
+      pollingTimers,
+      waitingTimers,
+      permissionTimers,
+    );
+    console.log(`[Pixel Agents] Watcher: Agent ${id} - following its moved transcript`);
+    return true;
+  }
+  return false;
 }
 
 /** Derive a readable folder name from the Claude project dir hash. */
@@ -1560,6 +1664,21 @@ function scanGlobalProjectDirs(
         if (stat.size < GLOBAL_SCAN_ACTIVE_MIN_SIZE) continue;
         if (now - stat.mtimeMs > GLOBAL_SCAN_ACTIVE_MAX_AGE_MS) continue;
       } catch {
+        continue;
+      }
+
+      if (
+        followMovedTranscript(
+          file,
+          agents,
+          fileWatchers,
+          pollingTimers,
+          waitingTimers,
+          permissionTimers,
+          persistAgents,
+        )
+      ) {
+        knownJsonlFiles.add(file);
         continue;
       }
 

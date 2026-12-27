@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { HOOK_SCRIPTS_DIR } from '../../../constants.js';
+import { HOOK_SCRIPTS_DIR, PERMISSION_HOOK_TIMEOUT_SEC } from '../../../constants.js';
 import { CLAUDE_HOOK_EVENTS, CLAUDE_HOOK_SCRIPT_NAME } from './constants.js';
 
 /** Marker string used to identify Pixel Agents hook entries in Claude's settings. */
@@ -90,14 +90,15 @@ function makeHookCommand(): string {
 }
 
 /** Create a hook entry object for Claude's settings.json. Matcher is empty (catch-all). */
-function makeHookEntry(): ClaudeHookEntry {
+function makeHookEntry(event: string): ClaudeHookEntry {
   return {
     matcher: '',
     hooks: [
       {
         type: 'command',
         command: makeHookCommand(),
-        timeout: 5,
+        // A permission question may wait for an answer given in the office.
+        timeout: event === 'PermissionRequest' ? PERMISSION_HOOK_TIMEOUT_SEC : 5,
       },
     ],
   };
@@ -139,7 +140,7 @@ export function installHooks(): void {
     const entries = settings.hooks[event];
     // Remove any existing Pixel Agents entries (in case script path changed)
     const filtered = entries.filter((e) => !isOurHookEntry(e));
-    filtered.push(makeHookEntry());
+    filtered.push(makeHookEntry(event));
     if (JSON.stringify(filtered) !== JSON.stringify(entries)) {
       settings.hooks[event] = filtered;
       changed = true;

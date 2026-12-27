@@ -14,11 +14,17 @@ import * as path from 'path';
 
 import type { HookProvider } from '../../core/src/provider.js';
 import type { AgentStateStore } from './agentStateStore.js';
-import { DEFAULT_MAX_CONTEXT_TOKENS } from './constants.js';
+import {
+  DEFAULT_MAX_CONTEXT_TOKENS,
+  RESTORE_MAX_IDLE_MS,
+  SESSION_UUID_PATTERN,
+} from './constants.js';
 import { DismissalTracker } from './dismissalTracker.js';
 import {
   adoptExternalSessionFromHook,
   ensureProjectScan,
+  folderNameFromTranscript,
+  followMovedTranscript,
   isTrackedProjectDir,
   reassignAgentToFile,
   scanForBackgroundAgentFiles,
@@ -276,6 +282,17 @@ export class AgentRuntime {
             this.registerAgent(agent.sessionId, agent.id, provider.id);
           }
         },
+        onTranscriptMoved: (transcriptPath) => {
+          followMovedTranscript(
+            transcriptPath,
+            this.store,
+            this.fileWatchers,
+            this.pollingTimers,
+            this.waitingTimers,
+            this.permissionTimers,
+            () => this.store.persist(),
+          );
+        },
         onSessionResume: (transcriptPath) => {
           this.dismissalTracker.clearDismissal(transcriptPath);
           this.dismissalTracker.clearSeededMtime(transcriptPath);
@@ -529,9 +546,35 @@ export class AgentRuntime {
     if (persisted.length === 0) return;
 
     let maxId = 0;
+    const modified = (file: string): number => {
+      try {
+        return fs.statSync(file).mtimeMs;
+      } catch {
+        return 0;
+      }
+    };
+    // A moved project leaves the same session in two transcripts. Only the newest is live.
+    const sessionOf = (item: { jsonlFile: string; leadAgentId?: number }): string | undefined => {
+      const name = path.basename(item.jsonlFile, '.jsonl');
+      return item.leadAgentId === undefined && SESSION_UUID_PATTERN.test(name) ? name : undefined;
+    };
+    const newest = new Map<string, { id: number; time: number }>();
+    for (const p of persisted) {
+      const session = p.isExternal ? sessionOf(p) : undefined;
+      if (!session) continue;
+      const time = modified(p.jsonlFile);
+      if (time > (newest.get(session)?.time ?? 0)) newest.set(session, { id: p.id, time });
+    }
 
     for (const p of persisted) {
       if (!p.isExternal) continue;
+      const session = sessionOf(p);
+      if (session && !this.store.has(p.id)) {
+        if (newest.get(session)?.id !== p.id) continue;
+        if ([...this.store.values()].some((agent) => sessionOf(agent) === session)) continue;
+        // Its owner probably closed without telling us. The scanner brings it back if it writes.
+        if (Date.now() - modified(p.jsonlFile) > RESTORE_MAX_IDLE_MS) continue;
+      }
       const providerId = p.providerId ?? 'claude';
       const provider = this.providers.find((item) => item.id === providerId);
       if (!provider) continue; // Disabled integrations must stay disabled after a restart.
@@ -584,7 +627,8 @@ export class AgentRuntime {
         lastDataAt: 0,
         linesProcessed: 0,
         seenUnknownRecordTypes: new Set(),
-        folderName: p.folderName,
+        // Older versions saved a fragment of the hashed directory as the name.
+        folderName: p.folderName && (folderNameFromTranscript(p.jsonlFile) ?? p.folderName),
         hookDelivered: false,
         contextTokens: 0,
         maxContextTokens: DEFAULT_MAX_CONTEXT_TOKENS,

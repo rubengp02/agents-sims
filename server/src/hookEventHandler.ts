@@ -44,6 +44,8 @@ interface SessionLifecycleCallbacks {
     newSessionId: string,
     newTranscriptPath: string | undefined,
   ) => void;
+  /** Called when a known session reports a different transcript (its project was moved). */
+  onTranscriptMoved?: (transcriptPath: string) => void;
   /** Called when a session is resumed (--resume). Clears dismissals so the file can be re-adopted. */
   onSessionResume?: (transcriptPath: string) => void;
   /** Called when a session ends (exit/logout). */
@@ -316,6 +318,8 @@ export class HookEventHandler {
     if (!agent) return;
 
     agent.hookDelivered = true;
+    if (typeof event.transcript_path === 'string' && agent.isExternal && !agent.hooksOnly)
+      this.lifecycleCallbacks.onTranscriptMoved?.(event.transcript_path);
     if (debug)
       console.log(
         `[Pixel Agents] Hook: Agent ${agentId} - ${eventName} (session=${event.session_id.slice(0, 8)}...)`,

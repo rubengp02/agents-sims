@@ -1,4 +1,3 @@
-import fastifyCors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import * as crypto from 'crypto';
@@ -13,10 +12,11 @@ import type {
   SetHooksEnabledSideEffect,
 } from './clientMessageHandler.js';
 import { handleClientMessage } from './clientMessageHandler.js';
-import { HOOK_API_PREFIX, MAX_HOOK_BODY_SIZE } from './constants.js';
+import { HOOK_API_PREFIX, MAX_HOOK_BODY_SIZE, OFFICE_APPROVALS_SETTING } from './constants.js';
 import type { TeamCoordinator } from './execution/teamCoordinator.js';
 import { registerTeamRoutes } from './execution/teamRoutes.js';
-import { officePresence } from './officePresence.js';
+import { registerOfficeRoutes } from './officeRoutes.js';
+import { SessionApprovals } from './sessionApprovals.js';
 import type { AgentState } from './types.js';
 
 /** Options for creating the HTTP + WebSocket server. */
@@ -62,11 +62,22 @@ const startTime = Date.now();
  */
 export async function createHttpServer(options: HttpServerOptions): Promise<HttpServerHandle> {
   const app = Fastify({
-    logger: !options.embedded,
+    // Routine polling would fill the log: keep only warnings and errors.
+    logger: options.embedded ? false : { level: 'warn' },
     bodyLimit: MAX_HOOK_BODY_SIZE,
   });
 
-  await app.register(fastifyCors, { origin: true });
+  // No CORS headers: the office is only read by its own page. Other websites must not see it.
+  if (!options.embedded && isLoopback(options.host ?? '127.0.0.1'))
+    app.addHook('onRequest', async (request, reply) => {
+      if (isLocalPage(request)) return;
+      // A refused upgrade keeps its socket open unless we end it.
+      if (request.headers.upgrade) reply.raw.once('finish', () => request.raw.socket.destroySoon());
+      return reply.code(403).send({
+        code: 'local_origin_required',
+        message: 'Abre el panel desde la oficina local.',
+      });
+    });
   await app.register(fastifyWebsocket);
 
   // Static SPA serving (standalone mode only)
@@ -90,14 +101,28 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
 
   // ── Routes ──────────────────────────────────────────────────
 
+  const approvals =
+    !options.embedded && options.team
+      ? new SessionApprovals(
+          () => options.store.getAdapter()?.getSetting(OFFICE_APPROVALS_SETTING, false) ?? false,
+        )
+      : undefined;
   registerHealthRoute(app);
-  registerHookRoute(app, options);
+  registerHookRoute(app, options, approvals);
   if (process.env.PIXEL_OFFICE_PREVIEW === '1' && process.env.PIXEL_OFFICE_PREVIEW_NONCE)
     app.get('/api/office/preview', async () => ({ nonce: process.env.PIXEL_OFFICE_PREVIEW_NONCE }));
-  registerWebSocketRoute(app, options);
-  if (!options.embedded && options.team) registerTeamRoutes(app, options.team);
-  if (!options.embedded && options.team)
-    app.get('/api/office/presence', async () => officePresence(options.store, options.team!));
+  registerWebSocketRoute(app, options, approvals);
+  if (approvals && options.team) {
+    const localRequest = registerTeamRoutes(app, options.team);
+    registerOfficeRoutes(app, {
+      store: options.store,
+      team: options.team,
+      approvals,
+      localRequest,
+    });
+    registerDecisionRoute(app, options.token, approvals);
+    app.addHook('preClose', async () => approvals.releaseAll());
+  }
 
   // ── Listen ──────────────────────────────────────────────────
 
@@ -106,6 +131,26 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   const port = typeof address === 'object' ? (address?.port ?? 0) : 0;
 
   return { app, port };
+}
+
+// ── Local access ───────────────────────────────────────────────
+
+const LOCAL_NAMES = ['127.0.0.1', 'localhost', '[::1]'];
+
+function isLoopback(host: string): boolean {
+  return LOCAL_NAMES.includes(host) || host === '::1';
+}
+
+/** Checks Host as well as Origin: a hostile domain can be pointed at 127.0.0.1 (DNS rebinding). */
+function isLocalPage(request: FastifyRequest): boolean {
+  const host = request.headers.host ?? '';
+  const { origin } = request.headers;
+  return (
+    LOCAL_NAMES.includes(host.replace(/:\d+$/, '')) &&
+    (!origin || origin === `http://${host}`) &&
+    // Following a link to the office from another site is fine; reading its data is not.
+    (request.headers['sec-fetch-site'] !== 'cross-site' || !/^\/(api|ws)\b/.test(request.url))
+  );
 }
 
 // ── Health ──────────────────────────────────────────────────────
@@ -120,7 +165,11 @@ function registerHealthRoute(app: FastifyInstance): void {
 
 // ── Hook Events ────────────────────────────────────────────────
 
-function registerHookRoute(app: FastifyInstance, options: HttpServerOptions): void {
+function registerHookRoute(
+  app: FastifyInstance,
+  options: HttpServerOptions,
+  approvals?: SessionApprovals,
+): void {
   app.post<{
     Params: { providerId: string };
     Body: Record<string, unknown>;
@@ -143,6 +192,7 @@ function registerHookRoute(app: FastifyInstance, options: HttpServerOptions): vo
       const event = request.body;
 
       if (event.session_id && event.hook_event_name) {
+        if (providerId === 'claude') approvals?.observe(event);
         options.onHookEvent?.(providerId, event);
       }
 
@@ -151,9 +201,31 @@ function registerHookRoute(app: FastifyInstance, options: HttpServerOptions): vo
   );
 }
 
+/** Holds a permission question open until the person answers it here or Claude moves on. */
+function registerDecisionRoute(
+  app: FastifyInstance,
+  token: string,
+  approvals: SessionApprovals,
+): void {
+  app.post<{ Body: Record<string, unknown> }>(
+    `${HOOK_API_PREFIX}/claude/decision`,
+    { preHandler: bearerAuth(token) },
+    async (request, reply) => {
+      const decision = await approvals.request(request.body ?? {}, (cancel) =>
+        reply.raw.once('close', cancel),
+      );
+      return decision ? { decision } : reply.code(204).send();
+    },
+  );
+}
+
 // ── WebSocket ──────────────────────────────────────────────────
 
-function registerWebSocketRoute(app: FastifyInstance, options: HttpServerOptions): void {
+function registerWebSocketRoute(
+  app: FastifyInstance,
+  options: HttpServerOptions,
+  approvals?: SessionApprovals,
+): void {
   app.get('/ws', { websocket: true }, (socket, request) => {
     // Loopback alone does not prevent another website from opening this socket.
     if (
@@ -208,6 +280,8 @@ function registerWebSocketRoute(app: FastifyInstance, options: HttpServerOptions
     store.on('agentRemoved', onAgentRemoved);
     store.on('broadcast', onBroadcast);
 
+    approvals?.viewerOpened();
+
     // Handle incoming client messages
     socket.on('message', (data: Buffer | string) => {
       try {
@@ -228,6 +302,7 @@ function registerWebSocketRoute(app: FastifyInstance, options: HttpServerOptions
     });
 
     socket.on('close', () => {
+      approvals?.viewerClosed();
       store.off('agentAdded', onAgentAdded);
       store.off('agentRemoved', onAgentRemoved);
       store.off('broadcast', onBroadcast);

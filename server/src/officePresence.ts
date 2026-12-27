@@ -11,6 +11,8 @@ import type { AgentStateStore } from './agentStateStore.js';
 import { EXTERNAL_ACTIVE_THRESHOLD_MS } from './constants.js';
 import { officeWorkSignal } from './execution/officeWorkSignal.js';
 import type { TeamCoordinator } from './execution/teamCoordinator.js';
+import { folderNameFromTranscript } from './fileWatcher.js';
+import type { SessionAttention } from './sessionAttention.js';
 import type { AgentState } from './types.js';
 
 const PROVIDER_NAMES: Record<string, string> = {
@@ -33,19 +35,35 @@ function sessionSignal(agent: AgentState): OfficeWorkSignal {
     : { label: 'Disponible', tone: 'neutral', active: false };
 }
 
-/** Transcript folders encode the private path; never show the one of the office's own folder. */
+const transcriptNames = new Map<string, string | undefined>();
+function transcriptName(file: string): string | undefined {
+  if (!transcriptNames.has(file)) {
+    const name = folderNameFromTranscript(file);
+    // A new transcript may not have recorded its folder yet: ask again next time.
+    if (!name) return undefined;
+    transcriptNames.set(file, name);
+  }
+  return transcriptNames.get(file);
+}
+
+/** Transcript folders encode the private path, so the encoded form is never shown. */
 function sessionProject(agent: AgentState): string {
   if (agent.folderName) return agent.folderName;
   if (!agent.projectDir) return 'Sin proyecto';
   const folder = basename(agent.projectDir);
   const cwd = process.cwd();
-  return folder === normalizeProjectPath(cwd) ? basename(cwd) : folder;
+  if (folder === normalizeProjectPath(cwd)) return basename(cwd);
+  const named = agent.jsonlFile ? transcriptName(agent.jsonlFile) : undefined;
+  if (named) return named;
+  // Hook-only providers keep the real folder here; transcripts keep an encoded path.
+  return agent.jsonlFile ? 'Proyecto sin identificar' : folder;
 }
 
 /** Observation never grants employee identity. Only the coordinator sets officeRole. */
 export function officePresence(
   store: AgentStateStore,
   team: TeamCoordinator,
+  attention?: SessionAttention,
 ): OfficePresenceSnapshot {
   const snapshot = team.snapshot();
   const employees: OfficePresence[] = [],
@@ -76,6 +94,7 @@ export function officePresence(
         : signal?.active
           ? 'Trabajando'
           : 'Disponible';
+    const needs = attention?.of(agent.id, agent);
     const presence: OfficePresence = {
       id: agent.id,
       name: agent.officeRole
@@ -87,6 +106,13 @@ export function officePresence(
       provider: agent.providerId ?? 'claude',
       status,
       ...(signal ? { signal } : {}),
+      ...(needs ? { attention: needs } : {}),
+      ...(!agent.officeRole && agent.contextTokens > 0
+        ? { context: { used: agent.contextTokens, max: agent.maxContextTokens } }
+        : {}),
+      ...(!agent.officeRole && (agent.providerId ?? 'claude') === 'claude' && agent.jsonlFile
+        ? { historyId: basename(agent.jsonlFile, '.jsonl') }
+        : {}),
     };
     (agent.officeRole ? employees : sessions).push(presence);
   }

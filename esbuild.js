@@ -154,7 +154,6 @@ async function buildCli() {
       'fastify',
       '@fastify/websocket',
       '@fastify/static',
-      '@fastify/cors',
       'sharp',
       'playwright',
       '@modelcontextprotocol/sdk',
