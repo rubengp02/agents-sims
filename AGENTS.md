@@ -68,6 +68,11 @@
   experimentales: requieren `experimentalParallelWriters: true` explícito, AO y
   todos los controles existentes. Ni el Jefe ni una estimación favorable los
   activan automáticamente. No hagas nuevos pilotos reales sin autorización.
+- El chat encarga el trabajo a un solo agente salvo que el usuario marque el equipo.
+  Los escritores paralelos, Agent Orchestrator y Antigravity están congelados: conserva su
+  código y corrige errores, sin ampliarlos salvo encargo expreso.
+- Responder permisos de Claude Code desde la oficina es opcional y está desactivado al
+  empezar. Solo un clic decide; cualquier otro final devuelve la pregunta a Claude.
 
 ## Mapa y contexto
 

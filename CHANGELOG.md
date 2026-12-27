@@ -1,5 +1,15 @@
 # Changelog
 
+## Sin publicar
+
+- **Te necesitan**: bandeja con las sesiones que esperan permiso, preguntan, han terminado o no dan novedades, con avisos de Windows opcionales.
+- **Permisos de Claude Code desde la oficina**, desactivado al empezar. Sin respuesta explícita, Claude pregunta como siempre.
+- **Otras sesiones** muestra contexto, actividad, historial de siete días y cuota.
+- **Un solo agente por defecto** en Conversaciones; el equipo es opcional.
+- Una carpeta de proyecto movida ya no duplica el personaje de su sesión ni muestra la ruta codificada.
+- La oficina local rechaza peticiones de otras webs y de dominios ajenos, también en WebSocket.
+- Interfaz local en español, registro acotado y la oficina visible al abrir si no hay conversación.
+
 ## v1.4.0
 
 ### Features
