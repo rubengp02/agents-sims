@@ -16,6 +16,7 @@ import { Modal } from './components/ui/Modal.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
 import { ZoomControls } from './components/ZoomControls.js';
 import { useAttention } from './hooks/useAttention.js';
+import { useAutoFit } from './hooks/useAutoFit.js';
 import { useEditorActions } from './hooks/useEditorActions.js';
 import { useEditorKeyboard } from './hooks/useEditorKeyboard.js';
 import { useExtensionMessages } from './hooks/useExtensionMessages.js';
@@ -220,6 +221,15 @@ function App() {
   }, [editor.handleEditorTileAction, editor.handleEditorEraseAction, effectiveShowAreas]);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  // The VS Code panel is small and keeps its own zoom.
+  const handleManualZoom = useAutoFit({
+    enabled: isBrowserRuntime && layoutReady,
+    isEditing: editor.isEditMode,
+    containerRef,
+    layout: getOfficeState().getLayout(),
+    setZoom: editor.handleZoomChange,
+    panRef: editor.panRef,
+  });
 
   const [editorTickForKeyboard, setEditorTickForKeyboard] = useState(0);
   useEditorKeyboard(
@@ -352,7 +362,7 @@ function App() {
         onDragMove={editor.handleDragMove}
         editorTick={editor.editorTick}
         zoom={editor.zoom}
-        onZoomChange={editor.handleZoomChange}
+        onZoomChange={handleManualZoom}
         panRef={editor.panRef}
         showAreas={effectiveShowAreas}
         activeAreaLabel={activeAreaLabel}
@@ -360,7 +370,7 @@ function App() {
 
       {!isDebugMode ? (
         <>
-          <ZoomControls zoom={editor.zoom} onZoomChange={editor.handleZoomChange} />
+          <ZoomControls zoom={editor.zoom} onZoomChange={handleManualZoom} />
 
           {/* Vignette overlay */}
           <div

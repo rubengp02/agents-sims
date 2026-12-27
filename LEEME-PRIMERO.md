@@ -17,6 +17,12 @@ Después de reiniciar Windows, vuelve a abrirla. Si la reinicias con el navegado
 | **Ajustes**        | Sonidos, etiquetas, importar y exportar el diseño.                                                            |
 | **Conversaciones** | Encargar trabajo desde la oficina.                                                                            |
 
+### Zonas de proyecto
+
+Hay tres zonas de seis puestos. Las sesiones de un mismo proyecto se sientan juntas y cada proyecto nuevo
+ocupa una zona libre; con más de tres, comparten. Para fijar tú qué zona usa cada proyecto, abre
+**Diseño** y sus zonas. La oficina se ajusta a la ventana; si cambias el zoom, se respeta hasta recargar.
+
 ### Avisos de Windows
 
 En **Te necesitan**, marca **Avisarme en Windows cuando esté en otra ventana**. El aviso dice qué

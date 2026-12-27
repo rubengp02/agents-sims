@@ -45,7 +45,8 @@ import {
 import { createCharacter, updateCharacter } from './characters.js';
 import { matrixEffectSeeds } from './matrixEffect.js';
 import { createPet, updatePet } from './petEntity.js';
-import { anchorTile, closestFreeSeat } from './seatPlacement.js';
+import type { ZoneUse } from './seatPlacement.js';
+import { anchorTile, automaticZone, closestFreeSeat } from './seatPlacement.js';
 
 /** Internal helper: facing-tile coords for a seat. Returns null for invalid direction. */
 function seatFacingOffset(direction: Direction): { dCol: number; dRow: number } {
@@ -331,13 +332,13 @@ export class OfficeState {
    *   Stage 1: If `folderName` is given and `areaMappings[folderName]` lists
    *            Area labels, prefer free seats whose tile is labeled with one
    *            of those areas.
+   *   Stage 1b: Without a mapping, share out the Areas nobody mapped: one per project.
    *   Stage 2: Prefer free seats whose tile has NO area label (unzoned).
    *   Stage 3: Any free seat.
    *
    * Each stage routes through `pickFromSeats` for the PC-bias rule. Returns
-   * null only when every seat is already occupied. Passing `undefined`
-   * preserves pre-Areas single-stage behavior (skips Stage 1; Stage 2 picks
-   * unzoned seats from a layout without `areaTiles`, which is every seat).
+   * null only when every seat is already occupied. A layout without `areaTiles`
+   * goes straight to Stage 2, where every seat qualifies.
    */
   private findFreeSeat(folderName?: string): string | null {
     const electronicsTiles = this.buildElectronicsTileSet();
@@ -360,6 +361,19 @@ export class OfficeState {
       if (pick) return pick;
     }
 
+    // Stage 1b — unmapped folders spread over the zones that no mapping reserves.
+    // Agents of the office's own project carry no folder name: they are a project too.
+    if (!areaLabels?.length) {
+      const zone = automaticZone(this.unmappedZones(), folderName ?? '');
+      if (zone) {
+        const pick = this.pickFromSeats(
+          freeSeats.filter((uid) => this.seatZone(uid) === zone),
+          electronicsTiles,
+        );
+        if (pick) return pick;
+      }
+    }
+
     // Stage 2 — unzoned seats (no area label, or layout has no areas at all).
     const unzoned = freeSeats.filter((uid) => this.seatZone(uid) === null);
     const pick2 = this.pickFromSeats(unzoned, electronicsTiles);
@@ -367,6 +381,23 @@ export class OfficeState {
 
     // Stage 3 — any free seat.
     return this.pickFromSeats(freeSeats, electronicsTiles);
+  }
+
+  private unmappedZones(): Map<string, ZoneUse> {
+    const mapped = new Set(Object.values(this.areaMappings).flat());
+    const zones = new Map<string, ZoneUse>();
+    for (const [uid, seat] of this.seats) {
+      const label = this.seatZone(uid);
+      if (label === null || mapped.has(label)) continue;
+      const zone = zones.get(label) ?? { freeSeats: 0, folders: new Set<string>() };
+      if (!seat.assigned) zone.freeSeats++;
+      zones.set(label, zone);
+    }
+    for (const ch of this.characters.values()) {
+      const label = ch.seatId && this.seatZone(ch.seatId);
+      if (label) zones.get(label)?.folders.add(ch.folderName ?? '');
+    }
+    return zones;
   }
 
   /** Closest walkable tile to (col,row) not occupied by another character, or null. */
